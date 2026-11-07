@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 7 Nov 2026_
+_Last updated: 7 Nov 2026 (evening)_
 
 ## Phases
 
@@ -32,10 +32,12 @@ Not in the demo: e-mail parsing, timetable scraping, PWA install, real-time noti
 |---|---|---|
 | 4 Nov | Keep the Data Management Technology project separate (MySQL, PHP) | Different course, different stack and rubric |
 | 7 Nov | No school passwords, no Gmail API | Safety, GDPR, and no school IT help |
-| 7 Nov | Class rep maintains the shared timetable | Works for the whole group with zero per-student setup |
+| 7 Nov | Class rep maintains the timetable, the Moodle feed and pasted lecturer updates; students only read | Most classmates will not set anything up |
+| 7 Nov | Lecturer e-mail updates are pasted in and confirmed, not read from a mailbox | Fewer permissions, no forwarding setup, still covers FR5.4 to FR5.8 |
+| 7 Nov | Portable container plus static front end; host chosen separately (see hosting.md) | Fast loading and no lock-in |
 
 ## Next actions
 
-1. Create Neon and Render accounts and connect them.
+1. Confirm Azure for Students eligibility and pick the host (see hosting.md).
 2. Scaffold the Express server, tests and CI.
-3. Collect real examples of timetable pages and e-mails (see the open questions).
+3. Collect an example weekly timetable view and a few real lecturer updates (see the open questions).

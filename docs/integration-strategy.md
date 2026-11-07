@@ -2,19 +2,31 @@
 
 **Constraint:** zero help from the school's IT department. No API keys, no admin access, no special permissions.
 
+**Rule 0: students do nothing.** Anything that needs setup is done once by the class rep.
 **Rule 1: never handle a school password.** Cohort Hub does not ask for, store or forward credentials for Moodle, e-mail, the timetable site or the student portal.
 **Rule 2: only use data a student is already entitled to,** obtained through things the student can create themselves.
 **Rule 3: course-level data only.** Dates, rooms, links and deadlines. Never grades or personal academic records.
 **Rule 4: every source can fail.** The hub keeps the last good data and says so (FR5.9, FR5.10).
 
+## Operating model (updated 7 Nov)
+
+Most classmates will not set anything up themselves, so **the class rep does the data work once and everyone else just reads.** A student's whole job is to open the site (ideally from the home screen) and look.
+
+| Role | What they do |
+|---|---|
+| Class rep (Rachit) | Keeps the timetable current, connects the Moodle calendar, pastes in lecturer updates, approves new accounts |
+| Student | Opens the hub, sees the week and deadlines, marks things done. Nothing to connect |
+
 ## Sources at a glance
 
-| System | What we want | Method (no IT help) | Level | Requirement | Main risk | Fallback |
+| System | What we want | Method (no IT help, no student setup) | Level | Requirement | Main risk | Fallback |
 |---|---|---|---|---|---|---|
-| Timetable website | Classes, rooms, changes | Calendar feed if the site offers one; otherwise a read-only fetch of the public page through a parser adapter; otherwise the class rep keeps it up to date | L1 to L2 | FR2.1 to FR2.6, FR5.2 | Page layout changes break the parser | Class rep edits it by hand (FR2.1, FR2.3) |
-| Moodle | Assignment and quiz deadlines, by course | Student pastes their own Moodle **calendar export URL**. The hub reads it as a read-only iCal feed | L2 | FR5.1, FR5.3 | The URL contains a private token; export could be disabled | Upload an `.ics` file or add deadlines by hand (FR3.1) |
-| E-mail | Class links, room changes, cancellations | Student sets a **forwarding rule** to the hub's per-cohort inbound address. The hub parses what arrives | L1.5 | FR5.4 to FR5.7 | Forwarding may be blocked by the school's mail policy | Paste the e-mail text into the hub |
-| Student portal | Profile facts the student already knows | Manual entry or file upload. No login, no scraping | L0 | FR1.7 | Not worth the risk of automating | Manual |
+| Timetable (weekly calendar view) | Classes, rooms, changes | The rep enters the semester pattern once as a recurring template, then records exceptions. Phase 2: upload the weekly screenshot and have the hub suggest entries by text recognition; the rep confirms | L0 to L1 | FR2.1, FR2.3, FR2.6 | Typing errors; screenshot recognition is imperfect | Rep edits by hand |
+| Moodle | Deadlines, by course | The rep pastes **one** Moodle calendar export URL. Because the group shares its courses, that one feed covers everyone | L2 | FR5.1, FR5.3 | Private token in the URL; export may be disabled | Upload an `.ics` file or add deadlines by hand (FR3.1) |
+| Lecturer e-mail updates | Room changes, cancellations, new times | The rep **pastes the text** of an update. The hub proposes the change and the rep confirms it. No mailbox access | L0 plus assist | FR5.4 to FR5.8 | Misreading an update | Rep records the change by hand (FR2.3) |
+| Student portal | Nothing automated | Not integrated. The weekly calendar screenshot is the only use, and only as an input to the timetable | L0 | FR1.7 | None | Manual |
+
+Online-class links matter less now that classes are moving on campus. FR2.5 and FR5.5 stay in scope but are low priority.
 
 ### Why not the "obvious" routes
 
@@ -26,14 +38,11 @@
 
 ```mermaid
 flowchart LR
-  subgraph Student
-    MC[Moodle calendar export URL]
-    FW[Mail forwarding rule]
-    UP[.ics / CSV upload]
-    MAN[Manual entry]
-  end
   subgraph Rep[Class rep]
-    TT[Timetable maintained once for the group]
+    MC[Moodle calendar export URL]
+    PS[Pasted lecturer update]
+    UP[.ics upload / timetable screenshot]
+    TT[Timetable template and exceptions]
   end
   subgraph Hub[Cohort Hub]
     IN[Import adapters]
@@ -44,9 +53,8 @@ flowchart LR
     ICS[Own .ics feed]
   end
   MC --> IN
-  FW --> IN
+  PS --> IN
   UP --> IN
-  MAN --> API
   TT --> API
   IN --> VAL --> DB
   API <--> DB
@@ -82,9 +90,9 @@ The class rep model matters: one person keeps the timetable current and everyone
 
 1. What is the timetable site's address, and does it offer a calendar or export link? Does the page need a login?
 2. Is Moodle's calendar export enabled for students? (Calendar, then Import or export calendars, then Export calendar.)
-3. Does the student e-mail allow auto-forwarding to an outside address?
-4. What do class links and room-change e-mails actually look like? Collect 10 to 20 real examples, with personal details removed, as test fixtures.
-5. Who will be the class rep (or reps) who keep the shared timetable?
+3. Do all students in the group share the same Moodle courses, so one calendar feed covers everyone?
+4. What do real lecturer updates look like? Collect 10 to 20 examples, with personal details removed, as test fixtures.
+5. What does the weekly calendar view look like (one example screenshot, with personal details removed)?
 
 ## Build order
 

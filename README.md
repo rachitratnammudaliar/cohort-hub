@@ -30,6 +30,7 @@ The school's IT department is **not** involved, so Cohort Hub never asks for a s
 |---|---|
 | [docs/integration-strategy.md](docs/integration-strategy.md) | How each school system is connected with no help from school IT |
 | [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) | Phases, checklist and decisions |
+| [docs/hosting.md](docs/hosting.md) | Where it runs and how it stays fast |
 | [docs/showcase-plan.md](docs/showcase-plan.md) | What makes this portfolio-grade, and how it will be presented |
 
 Requirements, data flow diagrams and UML behaviour diagrams are in the course submissions AS1 to AS3. Requirement codes such as FR5.3 are used the same way here.
