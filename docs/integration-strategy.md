@@ -23,8 +23,11 @@ Most classmates will not set anything up themselves, so **the class rep does the
 |---|---|---|---|---|---|---|
 | Timetable (weekly calendar view) | Classes, rooms, changes | The rep enters the semester pattern once as a recurring template, then records exceptions. Phase 2: upload the weekly screenshot and have the hub suggest entries by text recognition; the rep confirms | L0 to L1 | FR2.1, FR2.3, FR2.6 | Typing errors; screenshot recognition is imperfect | Rep edits by hand |
 | Moodle | Deadlines, by course | The rep pastes **one** Moodle calendar export URL. Because the group shares its courses, that one feed covers everyone | L2 | FR5.1, FR5.3 | Private token in the URL; export may be disabled | Upload an `.ics` file or add deadlines by hand (FR3.1) |
+| Lecturer calendar invites | Extra sessions, moved or cancelled lessons, online links | The rep drops the `invite.ics` attached to the lecturer's Google Calendar e-mail. The hub reads time, title and online link only (never the guest list), matches the course, and proposes a change; the rep confirms. A later "Updated invitation" has the same UID and a higher sequence number, so it replaces the first | L1 | FR5.4 to FR5.8 | Invite title that matches no course | Rep records the change by hand (FR2.3) |
 | Lecturer e-mail updates | Room changes, cancellations, new times | The rep **pastes the text** of an update. The hub proposes the change and the rep confirms it. No mailbox access | L0 plus assist | FR5.4 to FR5.8 | Misreading an update | Rep records the change by hand (FR2.3) |
 | Student portal | Nothing automated | Not integrated. The weekly calendar screenshot is the only use, and only as an input to the timetable | L0 | FR1.7 | None | Manual |
+
+Real example (Nov 2026): the Java invite for Thursday 5 Nov 17:05 to 19:35 was an online session, while the regular timetable has Java on Wednesday. Two sources disagree and both are right, so the hub shows the invite as an extra event rather than overwriting the lesson.
 
 Online-class links matter less now that classes are moving on campus. FR2.5 and FR5.5 stay in scope but are low priority.
 

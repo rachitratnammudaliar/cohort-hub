@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VEVENT
+DTSTART:20261103T160000Z
+DTEND:20261103T173000Z
+DTSTAMP:20261103T150000Z
+UID:alg-test-uid@google.com
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:PSe-6 gr. Alg. d.s.
+DESCRIPTION:Join with Google Meet\nhttps://meet.google.com/aaa-bbbb-ccc
+LOCATION:
+ATTENDEE;CN=Example Student;PARTSTAT=NEEDS-ACTION:mailto:student@example.test
+ORGANIZER;CN=Example Lecturer:mailto:lecturer@example.test
+END:VEVENT
+END:VCALENDAR

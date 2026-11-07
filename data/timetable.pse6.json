@@ -1,0 +1,16 @@
+{
+  "group": "PSe-6",
+  "campus": "Kauno miestelis",
+  "timezone": "Europe/Vilnius",
+  "semester": "2026-2027 autumn",
+  "template": [
+    { "id": "eng-mon",  "course": "Professional English",          "lecturer": "Adomavičius L.", "day": 1, "firstPeriod": 1, "lastPeriod": 3,  "room": "PR20 3-45", "aliases": ["english", "prof english"] },
+    { "id": "sse-mon",  "course": "Software Systems Engineering",  "lecturer": "Lukšaitė D.",    "day": 1, "firstPeriod": 5, "lastPeriod": 7,  "room": "PR20 3-2",  "aliases": ["sse", "systems engineering", "ss eng"] },
+    { "id": "alg-tue",  "course": "Algorithms and Data Structures", "lecturer": "Lukšaitė D.",   "day": 2, "firstPeriod": 1, "lastPeriod": 3,  "room": "PR20 2-18", "aliases": ["alg", "algorithms", "alg. d.s.", "ads"] },
+    { "id": "mat-wed",  "course": "Mathematics",                   "lecturer": "Buzienė Z.",     "day": 3, "firstPeriod": 7, "lastPeriod": 9,  "room": "PR20 3-53", "aliases": ["math", "maths"] },
+    { "id": "java-wed", "course": "Programming Java",              "lecturer": "Aukštakalnis N.", "day": 3, "firstPeriod": 10, "lastPeriod": 12, "room": "PR22A 4-408", "aliases": ["java", "java programming"] },
+    { "id": "dmt-thu",  "course": "Data Management Technology",    "lecturer": "Lukšaitė J.",    "day": 4, "firstPeriod": 4, "lastPeriod": 6,  "room": "PR20 3-2",  "aliases": ["dmt", "data management"] }
+  ],
+  "exceptions": [],
+  "extras": []
+}

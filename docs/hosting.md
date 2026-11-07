@@ -20,7 +20,7 @@
 ## Decision (provisional)
 
 1. **Now:** build the app as a container and static front end. Develop and demo on the free Render and Neon tier if needed.
-2. **Before any recruiter sees it:** run it where it is always on. Preferred: Azure (front end on Static Web Apps, API container on App Service) once student credit is confirmed. If not, a small paid always-on instance elsewhere.
+2. **Before any recruiter sees it:** run it where it is always on. Preferred: Azure (front end on Static Web Apps, API container on App Service) (Azure for Students is confirmed available through the GitHub Student Developer Kit). If not, a small paid always-on instance elsewhere.
 3. **Database:** Neon (EU region), kept outside Azure so the project is never tied to one account.
 4. **Azure layout:** one resource group for this project (`rg-cohort-hub`) with a budget alert, so it can be removed with one click.
 
@@ -33,4 +33,4 @@
 
 ## Domain
 
-`cohort.rachitmudaliar.dev`, pointing at whichever host is chosen with a single DNS record.
+`hub.rachitmudaliar.dev` (chosen 8 Nov: short to type), pointing at whichever host is chosen with a single DNS record.

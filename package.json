@@ -1,0 +1,11 @@
+{
+  "name": "cohort-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Timetable, deadlines and change alerts for one class, kept up to date by the class rep.",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test"
+  }
+}
