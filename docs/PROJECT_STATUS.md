@@ -18,7 +18,9 @@ _Last updated: 8 Nov 2026_
 - [x] Timetable engine (weekly template, exceptions, change history) seeded from the real PSe-6 week, with tests
 - [x] Calendar-invite reader (`.ics`) with update and cancel handling, with tests
 - [ ] Neon database created (EU region)
-- [ ] Host created and deploying from `main` (Azure, see hosting.md)
+- [x] Host created: Azure Container Apps app `cohort-api` in Germany West Central (quickstart image)
+- [ ] Subdomain `hub.rachitmudaliar.dev` with managed certificate
+- [ ] Container image built by CI and deployed to the app
 - [ ] Express "hello" server with a `/health` check, tests and CI
 - [ ] First live URL
 
@@ -41,6 +43,7 @@ Not in the demo: e-mail parsing, timetable scraping, PWA install, real-time noti
 | 8 Nov | Sign-in with the school Google account, restricted to `@go.kauko.lt`; no passwords, no e-mail cost | Students already have it; the basic sign-in scopes need no Google verification. Fallback: one-time e-mail link on a free tier |
 | 8 Nov | Moodle deadlines: same courses for the whole group, so one feed. Export availability still to be tested on the rep's Moodle | Falls back to `.ics` upload or manual entry |
 | 8 Nov | Azure for Students is available (GitHub Student Developer Kit) | Hosting on Azure; database stays on Neon |
+| 11 Nov | Host: Azure Container Apps (Express in a container), Germany West Central, not Static Web Apps | Static Web Apps regions are blocked by the student policy; AS1 specifies Express. See hosting.md |
 | 8 Nov | Address `hub.rachitmudaliar.dev` | Short for classmates to type, product name stays Cohort Hub |
 | 8 Nov | Group is about 25 students, all students, plus the rep | Sizing and roles |
 

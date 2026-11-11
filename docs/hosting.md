@@ -17,12 +17,17 @@
 | **Azure for Students** | $100 credit for 12 months, charged against usage ([Microsoft Learn](https://learn.microsoft.com/en-au/azure/education-hub/azure-dev-tools-teaching/azure-students-program)) | Eligibility with a Lithuanian school e-mail is **not confirmed**. Must be checked |
 | **Render (free)** + **Neon (free)** | No cost, simple. Render free instances share 750 hours a month across the workspace | Free web services go to sleep when idle, so the first visit after a quiet period is slow |
 
-## Decision (provisional)
+## Decision (11 Nov 2026)
 
-1. **Now:** build the app as a container and static front end. Develop and demo on the free Render and Neon tier if needed.
-2. **Before any recruiter sees it:** run it where it is always on. Preferred: Azure (front end on Static Web Apps, API container on App Service) (Azure for Students is confirmed available through the GitHub Student Developer Kit). If not, a small paid always-on instance elsewhere.
-3. **Database:** Neon (EU region), kept outside Azure so the project is never tied to one account.
-4. **Azure layout:** one resource group for this project (`rg-cohort-hub`) with a budget alert, so it can be removed with one click.
+Azure Static Web Apps is not usable on the Azure for Students subscription: it is offered in only five regions and none of them is on the subscription's allowed list (Sweden Central, Belgium Central, Norway East, Italy North, Germany West Central). AS1 also specifies an Express backend, so plain function handlers would contradict AS1 to AS3.
+
+1. **Application:** Node.js and Express in a container on **Azure Container Apps**, Consumption profile (scales to zero), region **Germany West Central**, resource group `rg-cohort-hub`. Created 11 Nov 2026 with the quickstart image; the real image replaces it later. Logging destination is "Don't save logs" because express environments reject the Azure Monitor log setting.
+2. **Database:** PostgreSQL on Neon, EU region, kept outside Azure.
+3. **Backups (AS2 NFA18):** a scheduled job exports the database daily and keeps the last 7; a restore is tested before the demo.
+4. **Address:** `hub.rachitmudaliar.dev`, a CNAME to the container app plus a TXT record for domain verification, with an Azure managed certificate (HTTPS, NFA26).
+5. **Cost:** EUR 0. The subscription has no card; credit of USD 100 expires on 8 Nov 2027 and must be renewed or the subscription is disabled.
+
+Fallbacks if Container Apps stops working: Azure App Service (paid from credit), or Render free web service in Frankfurt.
 
 ## Speed plan
 
@@ -33,4 +38,4 @@
 
 ## Domain
 
-`hub.rachitmudaliar.dev` (chosen 8 Nov: short to type), pointing at whichever host is chosen with a single DNS record.
+`hub.rachitmudaliar.dev` (chosen 8 Nov: short to type).
