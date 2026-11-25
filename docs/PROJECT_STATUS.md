@@ -17,12 +17,12 @@ _Last updated: 8 Nov 2026_
 - [x] Integration strategy written
 - [x] Timetable engine (weekly template, exceptions, change history) seeded from the real PSe-6 week, with tests
 - [x] Calendar-invite reader (`.ics`) with update and cancel handling, with tests
-- [ ] Neon database created (EU region)
-- [x] Host created: Azure Container Apps app `cohort-api` in Germany West Central (quickstart image)
-- [ ] Subdomain `hub.rachitmudaliar.dev` with managed certificate
-- [ ] Container image built by CI and deployed to the app
-- [ ] Express "hello" server with a `/health` check, tests and CI
-- [ ] First live URL
+- [x] PostgreSQL database `cohorthub` created on the Oracle server (replaces Neon)
+- [x] Host created: Oracle Cloud Always Free VM in Frankfurt (replaces Azure Container Apps, 25 Nov)
+- [x] Subdomain `cohorthub.rachitmudaliar.dev` with automatic HTTPS certificate
+- [x] Deploy by `git pull` and systemd restart (no container needed)
+- [x] Node server with `/api/health`, tests and CI
+- [x] First live URL: https://cohorthub.rachitmudaliar.dev
 
 ## Phase 1 scope (the demo)
 
@@ -45,12 +45,13 @@ Not in the demo: e-mail parsing, timetable scraping, PWA install, real-time noti
 | 8 Nov | Azure for Students is available (GitHub Student Developer Kit) | Hosting on Azure; database stays on Neon |
 | 11 Nov | Host: Azure Container Apps (Express in a container), Germany West Central, not Static Web Apps | Static Web Apps regions are blocked by the student policy; AS1 specifies Express. See hosting.md |
 | 8 Nov | Address `hub.rachitmudaliar.dev` | Short for classmates to type, product name stays Cohort Hub |
+| 25 Nov | Host: Oracle Cloud Always Free VM, Caddy, PostgreSQL on the same server; address `cohorthub.rachitmudaliar.dev` | Azure custom domain failed and the credit expires; the Oracle server is free for good. See hosting.md |
 | 8 Nov | Group is about 25 students, all students, plus the rep | Sizing and roles |
 
 ## Next actions
 
 1. Rep tests the Moodle calendar export (Calendar, Import or export calendars, Export) and reports yes or no. Do not share the link.
-2. Create the Neon database (EU) and the Azure resource group `rg-cohort-hub` with a budget alert.
-3. Express server with `/health`, then the timetable and exceptions API on top of `src/core`, tests and CI.
+2. Set up database backups on the server.
+3. The timetable and exceptions API on top of `src/core`, tests and CI.
 4. Sign in with Google (domain restricted), roles: rep and student.
 5. Deadlines, dashboard, audit log; then the demo.
