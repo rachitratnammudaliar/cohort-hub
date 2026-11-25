@@ -19,9 +19,9 @@ The school's IT department is **not** involved, so Cohort Hub never asks for a s
 | Layer | Choice |
 |---|---|
 | Front end | HTML, CSS and JavaScript, installable as a PWA |
-| Back end | Node.js and Express |
-| Database | PostgreSQL (Neon, EU region) |
-| Hosting | Render, deployed from GitHub on every merge to `main` |
+| Back end | Node.js (Express added when the API grows) |
+| Database | PostgreSQL on the same server |
+| Hosting | Oracle Cloud Always Free (Frankfurt), Caddy for HTTPS, live at cohorthub.rachitmudaliar.dev. See [docs/hosting.md](docs/hosting.md) |
 | Quality | Automated tests, GitHub Actions, CodeQL, Dependabot |
 
 ## Documents

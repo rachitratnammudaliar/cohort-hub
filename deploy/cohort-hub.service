@@ -1,0 +1,14 @@
+[Unit]
+Description=Cohort Hub web server
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/cohort-hub
+ExecStart=/usr/bin/node server/server.js
+Environment=PORT=3000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
