@@ -38,3 +38,7 @@ Requirements, data flow diagrams and UML behaviour diagrams are in the course su
 ## Author
 
 Rachit Ratnam Mudaliar, Software Systems, Kauno Kolegija.
+
+## Security
+
+The security plan, the attack tests and the checklist for new code are in [docs/security.md](docs/security.md). To turn on the commit check against leaked secrets: `git config core.hooksPath .githooks`.
