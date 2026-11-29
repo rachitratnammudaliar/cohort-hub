@@ -55,3 +55,11 @@ Not in the demo: e-mail parsing, timetable scraping, PWA install, real-time noti
 3. The timetable and exceptions API on top of `src/core`, tests and CI.
 4. Sign in with Google (domain restricted), roles: rep and student.
 5. Deadlines, dashboard, audit log; then the demo.
+
+## Security (29 Nov 2026)
+
+- [x] Hardened web server (strict headers, safe file serving, rate limit, host check, request limits)
+- [x] Tested security modules: passwords, sessions, CSRF, validation, escaping, lockout, audit chain, e-mail rule, safe outside requests
+- [x] Secret scan in pre-commit hook and CI, CodeQL, Dependabot
+- [ ] Run `deploy/harden-server.sh` on the server
+- [ ] Wire each module into its endpoint as it is built (checklist in docs/security.md)

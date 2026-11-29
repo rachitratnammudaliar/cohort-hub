@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks a commit that contains a password, key or token. Turn on with: git config core.hooksPath .githooks
+node scripts/scan-secrets.js --staged || exit 1

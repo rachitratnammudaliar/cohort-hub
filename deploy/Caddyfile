@@ -1,4 +1,27 @@
 cohorthub.rachitmudaliar.dev {
-    encode gzip
-    reverse_proxy 127.0.0.1:3000
+	encode gzip
+
+	tls {
+		protocols tls1.2 tls1.3
+	}
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		-Server
+		-X-Powered-By
+	}
+
+	# Nothing in this app needs a big upload yet; the app has its own, smaller limits.
+	request_body {
+		max_size 1MB
+	}
+
+	# Caddy overwrites X-Forwarded-For with the real client address, so a visitor cannot fake it.
+	reverse_proxy 127.0.0.1:3000 {
+		header_up X-Forwarded-For {remote_host}
+		transport http {
+			response_header_timeout 15s
+			dial_timeout 3s
+		}
+	}
 }
