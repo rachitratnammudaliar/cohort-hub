@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 8 Nov 2026_
+_Last updated: 30 Nov 2026_
 
 ## Phases
 
@@ -24,6 +24,15 @@ _Last updated: 8 Nov 2026_
 - [x] Node server with `/api/health`, tests and CI
 - [x] First live URL: https://cohorthub.rachitmudaliar.dev
 
+## Version 1 (30 Nov): student page, admin page, API
+
+- [x] Student page: lesson happening now or next (room shown large), later today, deadlines, announcements, week view; English and Lithuanian button
+- [x] Admin page `/admin` for the class rep: room change or cancellation (FR2.3), deadline (FR3.1), announcement (FR4.1), remove entries, recent activity
+- [x] API: public reads (`/api/overview`, `/day`, `/week`, `/lessons`); admin sign-in with lockout, CSRF checks, strict validation, audit log
+- [x] SQLite database in the service's private folder (no packages); tables: exceptions, assignments, announcements
+- [ ] Set the admin password on the server (`scripts/make-admin-hash.js`), then restart the service
+- [ ] Student accounts (needs the student e-mail domain), Moodle and calendar import, PostgreSQL if more than one editor is ever needed
+
 ## Phase 1 scope (the demo)
 
 Maps to AS2 requirements: FR1.4, FR1.5 (sign-in and roles); FR2.1, FR2.3, FR2.6 (timetable); FR3.1 to FR3.4 (deadlines); FR4.1, FR4.3 (announcements); FR5.3 (Moodle calendar link); FR6.1 (dashboard); FR7.2 (audit log).
@@ -44,6 +53,8 @@ Not in the demo: e-mail parsing, timetable scraping, PWA install, real-time noti
 | 8 Nov | Moodle deadlines: same courses for the whole group, so one feed. Export availability still to be tested on the rep's Moodle | Falls back to `.ics` upload or manual entry |
 | 8 Nov | Azure for Students is available (GitHub Student Developer Kit) | Hosting on Azure; database stays on Neon |
 | 11 Nov | Host: Azure Container Apps (Express in a container), Germany West Central, not Static Web Apps | Static Web Apps regions are blocked by the student policy; AS1 specifies Express. See hosting.md |
+| 30 Nov | Version 1 stores data in SQLite (built into Node), not PostgreSQL; one editor (the class rep) and about 25 readers | No packages to install or patch, nothing to attack over the network, one file to back up. PostgreSQL stays available for later |
+| 30 Nov | Students read without an account; only the admin signs in | Timetable and deadlines are class information, not personal data; no passwords to leak |
 | 8 Nov | Address `hub.rachitmudaliar.dev` | Short for classmates to type, product name stays Cohort Hub |
 | 25 Nov | Host: Oracle Cloud Always Free VM, Caddy, PostgreSQL on the same server; address `cohorthub.rachitmudaliar.dev` | Azure custom domain failed and the credit expires; the Oracle server is free for good. See hosting.md |
 | 8 Nov | Group is about 25 students, all students, plus the rep | Sizing and roles |

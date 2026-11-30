@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { createServer } = require('../server/server');
 
 test('server: health, home page, API 404, path traversal blocked', async (t) => {
-  const server = createServer();
+  const server = createServer({ stateDir: null });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;

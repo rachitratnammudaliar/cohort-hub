@@ -9,7 +9,8 @@ const { slotRange } = require('./periods');
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function assertDate(d) {
-  if (!DATE_RE.test(d) || Number.isNaN(Date.parse(`${d}T00:00:00Z`))) {
+  // The round trip rejects impossible days such as 2026-02-31 (JavaScript would move them to March).
+  if (!DATE_RE.test(d) || Number.isNaN(Date.parse(`${d}T00:00:00Z`)) || new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) !== d) {
     throw new RangeError(`Invalid date: ${d}`);
   }
 }
