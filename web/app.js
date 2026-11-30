@@ -47,6 +47,19 @@
     return null;
   }
 
+  // light / dark: follows the device until the visitor taps the tile; the choice is kept on this device
+  var rootEl = document.documentElement;
+  function systemDark() { return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
+  function setTheme(v) {
+    if (v) rootEl.setAttribute('data-theme', v); else rootEl.removeAttribute('data-theme');
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', (v || (systemDark() ? 'dark' : 'light')) === 'dark' ? '#000000' : '#e6e6ea');
+  }
+  function toggleTheme() {
+    var now = rootEl.getAttribute('data-theme') || (systemDark() ? 'dark' : 'light'), next = now === 'dark' ? 'light' : 'dark';
+    setTheme(next); try { localStorage.setItem('theme', next); } catch (e) { /* storage blocked */ }
+  }
+  try { var th = localStorage.getItem('theme'); if (th === 'dark' || th === 'light') setTheme(th); } catch (e) { /* storage blocked */ }
+
   function tap(n, fn) { var b = el('button', n.className + ' tap'); while (n.firstChild) b.appendChild(n.firstChild); if (n.hasAttribute('data-r')) b.setAttribute('data-r', ''); b.type = 'button'; b.addEventListener('click', fn); return b; }
 
   function build() {
@@ -129,7 +142,7 @@
     add(grid, tile('V ti', [el('p', 'big', t('privateT')), three, el('small', null, t('privateS'))]));
     var tok = el('div', 'tok'); ['#0a84ff', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158', '#f5f5f7'].forEach(function (c) { var i = el('i'); i.style.setProperty('--c', c); add(tok, i); });
     add(grid, tile('T dark', [el('p', 'big', 'PSe-6'), tok, el('small', null, t('group'))]));
-    add(grid, tile('L', [add(el('div', 'lm'), el('i'), el('i')), el('small', null, t('lightDark'))]));
+    add(grid, tap(tile('L', [add(el('div', 'lm'), el('i'), el('i')), el('small', null, t('lightDark'))]), toggleTheme));
     var me = state.me, signed = !!me.role;
     add(grid, tap(tile('K blue', [el('p', 'big', signed ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')), el('small', null, signed ? t('account') : t('admin'))]), function () { if (state.me.role) openAccount(); else openLogin(); }));
     var o2 = tile('O', [el('p', 'big', 'RM'), el('small', null, t('madeBy'))], 'a'); o2.href = 'https://rachitratnammudaliar.github.io'; o2.target = '_blank'; o2.rel = 'noopener noreferrer'; add(grid, o2);
