@@ -27,7 +27,7 @@ chk "Database URL file is private"   '[ "$(stat -c %a ~/.cohort_db_url 2>/dev/nu
 chk "Deploy key is private"          '[ "$(stat -c %a ~/.ssh/github_deploy 2>/dev/null)" = "600" ]'
 chk "No .env file inside the repo"   '! ls ~/cohort-hub/.env* 2>/dev/null | grep -qv example'
 chk "Repo has no secrets (scan)"     'cd ~/cohort-hub && node scripts/scan-secrets.js'
-chk "Nightly backup exists (last 2 days)" 'find /var/backups/cohort-hub -name "*.sql.gz" -mtime -2 2>/dev/null | grep -q .'
+chk "Nightly backup exists (last 2 days)" 'sudo find /var/backups/cohort-hub -name "*.sql.gz" -mtime -2 | grep -q .'
 echo "== Public site ($URL)"
 H="$(curl -sSI "$URL/" 2>/dev/null)"
 chk "HTTPS answers"                  'echo "$H" | head -1 | grep -q " 200"'
