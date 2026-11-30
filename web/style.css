@@ -33,7 +33,7 @@ main{padding:8px clamp(12px,2vw,28px) 24px}
 .bento{max-width:1296px;margin:0 auto;display:grid;gap:14px;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(168px,auto);grid-auto-flow:row dense}
 .t{background:var(--tile);border-radius:28px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;text-align:center;font-size:16px;font-weight:600;overflow:hidden;position:relative;box-shadow:var(--sh);color:var(--ink);text-decoration:none}
 .t.in{transition:opacity .8s var(--ease),transform .5s var(--ease),box-shadow .5s var(--ease)}
-.t.in:hover{transform:translate3d(0,-4px,0);box-shadow:var(--shh)}
+.t.in.tap:hover,.t.in:hover{transform:translate3d(0,-4px,0);box-shadow:var(--shh)}
 .t small{font-size:15px;font-weight:600;color:var(--mute)}
 .big{font-size:clamp(22px,2.4vw,32px);font-weight:700;letter-spacing:-.025em;line-height:1.1;margin:auto 0}
 .num{font-size:clamp(44px,5vw,64px);font-weight:800;letter-spacing:-.04em;line-height:1;margin:auto 0;font-variant-numeric:tabular-nums}
@@ -70,6 +70,24 @@ main{padding:8px clamp(12px,2vw,28px) 24px}
 .dues .row{grid-template-columns:1fr auto}
 .dues .soon em{color:var(--bad)}
 
+/* tappable tiles and pop-ups */
+button.tap{border:0;font:inherit;cursor:pointer}
+.tap:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.dlg{padding:24px 24px 28px}
+.dlg h2{font-size:28px}
+.dayblock{margin-top:16px}
+.dayblock h3{font-size:16px;margin:0 0 8px;color:var(--mute)}
+.dayblock.today h3{color:var(--acc)}
+.lrow{display:grid;grid-template-columns:7.2rem 1fr auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line);font-size:16px}
+.lrow i{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
+.lmid{display:grid;gap:3px;justify-items:start}.lmid small{color:var(--mute);font-size:14px;font-weight:500}
+.lrow em{font-style:normal;font-weight:700;color:var(--mute);white-space:nowrap}
+.lrow.is-cancelled .lmid b{text-decoration:line-through;color:var(--mute)}
+.lrow.is-changed em{color:var(--ok)}.lrow.is-soon em{color:var(--bad)}
+.wknav{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+.wknav .barbtn{min-width:48px;padding:0;background:var(--soft);box-shadow:none;font-size:22px}
+.news{padding:14px 0;border-top:1px solid var(--line);display:grid;gap:4px}.news b{font-size:18px}.news p{color:var(--ink);font-weight:500}.news small{color:var(--mute)}
+
 /* sign-in choices */
 .roles{display:grid;gap:10px;margin-top:10px}
 .role{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;padding:0 20px;border-radius:18px;background:var(--soft);color:var(--ink);text-decoration:none;font-size:17px}
@@ -100,6 +118,7 @@ dialog::backdrop{background:rgba(0,0,0,.45);backdrop-filter:blur(6px)}
  .hero{padding:22px}.w4{grid-column:span 2}
  .brand{font-size:18px}.grp{display:none}
  .barbtn{padding:0 14px}
+ .lrow{grid-template-columns:5.6rem 1fr}.lrow em{grid-column:2}
 }
 @media (prefers-reduced-motion:reduce){
  *,*:before,*:after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
