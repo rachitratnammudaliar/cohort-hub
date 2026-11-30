@@ -82,7 +82,7 @@ su postgres -c "pg_dump cohorthub" | gzip > "$f"
 find /var/backups/cohort-hub -name '*.sql.gz' -mtime +14 -delete
 BK
 sudo chmod 755 /etc/cron.daily/cohort-hub-backup
-sudo /etc/cron.daily/cohort-hub-backup && ls -la /var/backups/cohort-hub | tail -2
+sudo /etc/cron.daily/cohort-hub-backup && sudo ls -la /var/backups/cohort-hub | tail -2
 
 say "7/9 Web server and app service (with automatic rollback)"
 sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak
