@@ -115,10 +115,15 @@ test('attack 9: passwords are hashed (scrypt), salted, and compared safely', asy
 });
 test('password rules', () => {
   assert.ok(checkPasswordPolicy('short').length);
+  assert.ok(checkPasswordPolicy('alllowercase1!').length);      // needs an upper-case letter
+  assert.ok(checkPasswordPolicy('NoNumber!!').length);          // needs a number
+  assert.ok(checkPasswordPolicy('NoSpecial12').length);         // needs a special character
+  assert.ok(checkPasswordPolicy('P@ssw0rd').length);            // common
+  assert.deepStrictEqual(checkPasswordPolicy('Tiger#2026'), []);
   assert.ok(checkPasswordPolicy('password123').length);
   assert.ok(checkPasswordPolicy('aaaaaaaaaaaaaa').length);
-  assert.ok(checkPasswordPolicy('rachit.mudaliar-2026', 'rachit.mudaliar@x.lt').length);
-  assert.deepStrictEqual(checkPasswordPolicy('violet-train-sparkle-9'), []);
+  assert.ok(checkPasswordPolicy('Rachit.mudaliar-2026', 'rachit.mudaliar@x.lt').length);
+  assert.deepStrictEqual(checkPasswordPolicy('Violet-train-sparkle-9'), []);
 });
 test('attack 9: lockout after repeated wrong passwords, doubling each time', () => {
   const l = createLockout({ maxFails: 3, baseMs: 1000 }); let now = 1_000_000;
