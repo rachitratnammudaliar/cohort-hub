@@ -8,13 +8,17 @@ const scrypt = (pw, salt, o) => new Promise((res, rej) =>
   crypto.scrypt(pw, salt, o.keylen, { N: o.N, r: o.r, p: o.p, maxmem: MAXMEM }, (e, k) => (e ? rej(e) : res(k))));
 
 const COMMON = new Set(['password', 'password1', 'password123', 'qwertyuiop', 'qwerty123456', '123456789012',
-  'iloveyou1234', 'letmein12345', 'administrator', 'welcome12345', 'cohorthub123', 'kaunokolegija']);
+  'iloveyou1234', 'letmein12345', 'administrator', 'welcome12345', 'cohorthub123', 'kaunokolegija', 'password1!', 'password@1', 'qwerty@123', 'admin@123', 'welcome@1', 'p@ssw0rd', 'p@ssword1']);
 
-/** Rules: 12 to 128 characters, not a common password, not the e-mail address. */
+/** Rules (like Instagram): 8 to 128 characters with an upper-case letter, a lower-case letter, a number and a special character; not a common password; not the e-mail address. */
 function checkPasswordPolicy(password, email = '') {
   const errors = [];
   if (typeof password !== 'string') return ['Password is required'];
-  if (password.length < 12) errors.push('Use at least 12 characters');
+  if (password.length < 8) errors.push('Use at least 8 characters');
+  if (!/[A-Z]/.test(password)) errors.push('Add an upper-case letter');
+  if (!/[a-z]/.test(password)) errors.push('Add a lower-case letter');
+  if (!/[0-9]/.test(password)) errors.push('Add a number');
+  if (!/[^A-Za-z0-9]/.test(password)) errors.push('Add a special character, for example ! or @');
   if (password.length > 128) errors.push('Use at most 128 characters');
   const low = password.toLowerCase();
   if (COMMON.has(low)) errors.push('This password is too common');
