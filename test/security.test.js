@@ -16,7 +16,7 @@ const { assertPublicUrl, isPrivateIp } = require('../server/security/ssrf');
 const { readJson, hasDangerousKey } = require('../server/security/body');
 
 async function start(opts = {}) {
-  const server = createServer({ log: () => {}, ...opts });
+  const server = createServer({ log: () => {}, stateDir: null, ...opts });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   return { server, port: server.address().port, base: `http://127.0.0.1:${server.address().port}` };
 }
