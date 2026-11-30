@@ -16,7 +16,14 @@ async function boot(extra = {}) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const origin = base;
+  let adminCookie = null;
+  const READS = /^\/api\/(overview|day|week|lessons)\b/;
   const call = async (method, path, body, headers = {}) => {
+    // reading the timetable needs a session now: tests sign in as admin unless they pass their own Cookie ('' = nobody)
+    if (method === 'GET' && READS.test(path) && headers.Cookie === undefined) {
+      if (!adminCookie) { const lr = await fetch(base + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify({ password: PASSWORD }) }); adminCookie = lr.headers.get('set-cookie').split(';')[0]; }
+      headers = { ...headers, Cookie: adminCookie };
+    }
     const res = await fetch(base + path, {
       method,
       headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(method !== 'GET' ? { Origin: origin } : {}), ...headers },
@@ -158,4 +165,36 @@ test('API: sign out ends the session', async (t) => {
   await call('POST', '/api/admin/logout', {}, h);
   assert.equal((await call('GET', '/api/admin/session', undefined, h)).json.admin, false);
   assert.equal((await call('GET', '/api/admin/changes', undefined, h)).status, 401);
+});
+
+test('API: the timetable is private: no session, no data', async (t) => {
+  const { server, call, login } = await boot(); t.after(() => server.close());
+  for (const p of ['/api/overview', '/api/week', '/api/day?date=2026-11-09', '/api/lessons']) {
+    const r = await call('GET', p, undefined, { Cookie: '' });
+    assert.equal(r.status, 401, p);
+    assert.equal(JSON.stringify(r.json).includes('Professional English'), false);
+  }
+  assert.equal((await call('GET', '/api/health')).status, 200);       // the health check stays open for the deploy script
+  const admin = await login();
+  assert.equal((await call('GET', '/api/overview', undefined, admin)).status, 200);
+});
+
+test('API: /api/admin/data is for the admin only and holds no password hashes', async (t) => {
+  const { server, call, login } = await boot(); t.after(() => server.close());
+  assert.equal((await call('GET', '/api/admin/data', undefined, { Cookie: '' })).status, 401);
+  const r = await call('GET', '/api/admin/data', undefined, await login());
+  assert.equal(r.status, 200);
+  assert.ok(Array.isArray(r.json.users) && Array.isArray(r.json.audit) && r.json.counts);
+  assert.equal(JSON.stringify(r.json).includes('hash'), false);
+  assert.equal(JSON.stringify(r.json).includes('$scrypt'), false);
+});
+
+test('Pages: /test is served, and shows nothing before the admin signs in', async (t) => {
+  const { server } = await boot(); t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const page = await fetch(base + '/test');
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.ok(html.includes('/data.js') && html.includes('noindex'));
+  assert.equal((await fetch(base + '/data.js')).status, 200);
 });

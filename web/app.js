@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var TZ = 'Europe/Vilnius', I = window.I18N, lang = 'en';
-  var state = { data: null, week: null, offset: 0, revealed: false, me: { role: null }, done: [] };
+  var state = { gate: false, data: null, week: null, offset: 0, revealed: false, me: { role: null }, done: [] };
   var root = document.getElementById('app');
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -171,7 +171,7 @@
   // ----- pop-ups: week, today, deadlines, news (tap a tile to open) -----
   var dlg = el('dialog'); dlg.setAttribute('aria-label', 'Details');
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
-  dlg.addEventListener('close', function () { if (state.data) render(); });
+  dlg.addEventListener('close', function () { if (state.data) render(); else if (state.gate) renderGate(); });
   function popup(title, fill) {
     dlg.textContent = '';
     var box = el('div', 'dlg'), head = el('div', 'dlg-head'), x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t('close')); x.addEventListener('click', function () { dlg.close(); });
@@ -346,7 +346,7 @@
     I.langs.forEach(function (c) { var k = el('button', c === lang ? 'is-on' : '', c.toUpperCase()); k.type = 'button'; k.lang = c; k.setAttribute('aria-pressed', c === lang ? 'true' : 'false'); k.addEventListener('click', function () { setLang(c); }); add(p, k); });
     var w = el('button', 'barbtn', t('weekShort')); w.type = 'button'; w.addEventListener('click', function () { openWeek(); });
     var me = state.me, s = el('button', 'barbtn main', me.role ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')); s.type = 'button'; s.addEventListener('click', function () { if (state.me.role) openAccount(); else openLogin(); });
-    add(left, p); add(right, w, s); add(b, left, right);
+    add(left, p); if (state.data) add(right, w, s); add(b, left, right);
   }
   function setLang(c) {
     lang = c; try { localStorage.setItem('lang', c); } catch (e) { /* ignore */ }
@@ -375,6 +375,16 @@
     els.forEach(function (e) { io.observe(e); });
   }
 
+  // not signed in: nothing from the server is shown, only the way in
+  function renderGate() {
+    state.gate = true; bar(); root.textContent = '';
+    var g = el('section', 'gate'), dots = el('div', 'dots');
+    ['#0a84ff', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158'].forEach(function (c) { var i = el('i'); i.style.setProperty('--c', c); add(dots, i); });
+    var acts = el('div', 'acts'), a = el('button', 'gbtn', t('signIn')), b = el('button', 'gbtn ghost', t('requestAccount')), c = el('a', 'gbtn ghost', t('roleAdmin'));
+    a.type = b.type = 'button'; a.addEventListener('click', function () { openLogin(); }); b.addEventListener('click', function () { openLogin('request'); }); c.href = '/admin';
+    add(acts, a, b, c); add(g, dots, el('h1', null, t('gateTitle')), el('p', null, t('gateText')), acts);
+    add(root, g, dlg);
+  }
   function render() {
     bar(); root.textContent = '';
     if (!state.data) { add(root, el('p', 'empty', t('loadError'))); return; }
@@ -382,13 +392,14 @@
     reveal(); lastN = 0; onScroll();
   }
 
-  function get(path) { return fetch(path, { headers: { Accept: 'application/json' } }).then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); }); }
+  function get(path) { return fetch(path, { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) { if (!r.ok) { var e = new Error('bad'); e.status = r.status; throw e; } return r.json(); }); }
   function load() {
     return get('/api/overview').then(function (d) {
       state.data = d; state.offset = d.now.ms - Date.now();
       return Promise.all([get('/api/week?date=' + d.now.date).catch(function () { return null; }), get('/api/me').catch(function () { return { role: null }; })]);
-    }).then(function (r) { state.week = r[0]; state.me = r[1] || { role: null }; state.done = state.me.done || []; if (!dlg.open) render(); })
-      .catch(function () {
+    }).then(function (r) { state.gate = false; state.week = r[0]; state.me = r[1] || { role: null }; state.done = state.me.done || []; if (!dlg.open) render(); })
+      .catch(function (e) {
+        if (e && e.status === 401) { state.data = null; state.week = null; state.me = { role: null }; state.done = []; state.gate = true; if (!dlg.open) renderGate(); return; }
         if (state.data) return;
         root.textContent = ''; var b = el('button', 'btn', t('retry')); b.type = 'button'; b.addEventListener('click', load);
         add(root, add(el('div', 'errbox'), el('p', 'empty', t('loadError')), b));

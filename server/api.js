@@ -1,5 +1,5 @@
 'use strict';
-// The /api routes. Reading is public (the timetable is class information, not personal data).
+// The /api routes. Everything except /api/health needs a signed-in, approved account (student, lecturer or admin).
 // Changing anything needs the admin session, a matching Origin, a JSON body and a valid schema.
 const tt = require('../src/core/timetable');
 const { localParts } = require('../src/core/ics');
@@ -69,7 +69,10 @@ function createApi({ store, template, adminHash, sessions, audit, loginLimiter, 
     const m = req.method;
     const ctx = { actor: 'admin', ip };
 
-    // ---------- public reads ----------
+    // ---------- reads: any signed-in, approved account ----------
+    if (m === 'GET' && (p === '/api/overview' || p === '/api/day' || p === '/api/week' || p === '/api/lessons')) {
+      if (!whoIs(req)) throw new HttpError(401, 'Sign in required');
+    }
     if (m === 'GET' && p === '/api/overview') {
       const { date, time } = nowParts();
       const d = data();
@@ -229,6 +232,19 @@ function createApi({ store, template, adminHash, sessions, audit, loginLimiter, 
       }
 
 
+      if (p === '/api/admin/data' && m === 'GET') {
+        const { date, time } = nowParts(), users = store.listUsers();
+        return ok({
+          server: { now: `${date} ${time}`, tz: TZ, updated: store.updatedAt() },
+          counts: { users: users.length, pending: users.filter((u) => u.status === 'pending').length, active: users.filter((u) => u.status === 'active').length, assignments: store.listAssignments().length, announcements: store.listAnnouncements(100).length, changes: store.listExceptions().length },
+          today: tt.resolveDay(data(), date),
+          users: users.map((u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, status: u.status, courses: u.courses, at: u.at })),
+          assignments: store.listAssignments(),
+          announcements: store.listAnnouncements(100),
+          changes: store.listExceptions(),
+          audit: audit.entries().slice(-30).reverse().map((e) => ({ time: e.time, event: e.event, actor: e.actor || null })),
+        });
+      }
       if (p === '/api/admin/users' && m === 'GET') return ok({ users: store.listUsers() });
       const um = /^\/api\/admin\/users\/(\d+)(?:\/(approve|reject|disable))?$/.exec(p);
       if (um) {

@@ -106,7 +106,7 @@ test('accounts: a lecturer can change only their own courses (FR3.1, FR4.1)', as
   assert.equal((await call('POST', '/api/lecturer/announcements', { course: 'Programming Java', title: 'x', body: 'y' }, l.cookie)).status, 403);
   const ann = await call('POST', '/api/lecturer/announcements', { course: 'Mathematics', title: 'Room', body: 'Bring a calculator' }, l.cookie);
   assert.equal(ann.status, 200);
-  const news = (await call('GET', '/api/overview')).json.announcements[0];
+  const news = (await call('GET', '/api/overview', undefined, await admin())).json.announcements[0];
   assert.deepEqual([news.course, news.author], ['Mathematics', 'Buzienė Z.']);
   // an admin-made item for another course cannot be removed by this lecturer
   const a = await admin();
