@@ -106,7 +106,7 @@
 
     // R1 open week, R2 room changes
     add(grid, tap(tile('R1 blue', [el('p', 'big', t('weekBtn')), el('small', null, t('week'))]), function () { openWeek(); }));
-    add(grid, tap(tile('R2' + (changed.length ? ' warn' : ''), changed.length ? [el('p', 'num', String(changed.length)), el('small', null, t('roomChanges'))] : [el('p', 'big', t('asPlanned')), el('small', null, t('roomChanges'))]), openToday));
+    add(grid, tap(tile('R2 warn', changed.length ? [el('p', 'num', String(changed.length)), el('small', null, t('roomChanges'))] : [el('p', 'big', t('asPlanned')), el('small', null, t('roomChanges'))]), openToday));
 
     // H week at a glance
     var bars = el('div', 'bars'), labels = el('div', 'dayrow'), days5 = week.slice(0, 5);
