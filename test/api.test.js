@@ -6,7 +6,7 @@ const { hashPassword } = require('../server/security/passwords');
 const { verifyChain } = require('../server/security/audit');
 const { createAuditLog } = require('../server/security/audit');
 
-const PASSWORD = 'correct horse battery staple';
+const PASSWORD = require('node:crypto').randomBytes(18).toString('base64url');   // a new random password for every test run
 // 2026-11-09 is a Monday; the fake clock is 09:24 Vilnius time (07:24 UTC).
 const CLOCK = Date.parse('2026-11-09T07:24:00Z');
 
