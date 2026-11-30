@@ -54,6 +54,7 @@ Not in the demo: e-mail parsing, timetable scraping, PWA install, real-time noti
 | 8 Nov | Azure for Students is available (GitHub Student Developer Kit) | Hosting on Azure; database stays on Neon |
 | 11 Nov | Host: Azure Container Apps (Express in a container), Germany West Central, not Static Web Apps | Static Web Apps regions are blocked by the student policy; AS1 specifies Express. See hosting.md |
 | 30 Nov | Version 1 stores data in SQLite (built into Node), not PostgreSQL; one editor (the class rep) and about 25 readers | No packages to install or patch, nothing to attack over the network, one file to back up. PostgreSQL stays available for later |
+| 30 Nov | Front-end design chosen: bento tiles (template shared by the owner), live class data, English and Lithuanian, light and dark | Final front-end template; other templates not needed |
 | 30 Nov | Students read without an account; only the admin signs in | Timetable and deadlines are class information, not personal data; no passwords to leak |
 | 8 Nov | Address `hub.rachitmudaliar.dev` | Short for classmates to type, product name stays Cohort Hub |
 | 25 Nov | Host: Oracle Cloud Always Free VM, Caddy, PostgreSQL on the same server; address `cohorthub.rachitmudaliar.dev` | Azure custom domain failed and the credit expires; the Oracle server is free for good. See hosting.md |
