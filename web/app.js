@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var TZ = 'Europe/Vilnius', I = window.I18N, lang = 'en';
-  var state = { gate: false, data: null, week: null, offset: 0, revealed: false, me: { role: null }, done: [] };
+  var state = { data: null, week: null, offset: 0, revealed: false, me: { role: null }, done: [] };
   var root = document.getElementById('app');
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -143,35 +143,26 @@
     var tok = el('div', 'tok'); ['#0a84ff', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158', '#f5f5f7'].forEach(function (c) { var i = el('i'); i.style.setProperty('--c', c); add(tok, i); });
     add(grid, tile('T dark', [el('p', 'big', 'PSe-6'), tok, el('small', null, t('group'))]));
     add(grid, tap(tile('L', [add(el('div', 'lm'), el('i'), el('i')), el('small', null, t('lightDark'))]), toggleTheme));
-    var me = state.me, signed = !!me.role, isDemo = me.role === 'demo';
-    add(grid, tap(tile('K blue', [el('p', 'big', isDemo ? t('exitTest') : signed ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')), el('small', null, isDemo ? t('testMode') : signed ? t('account') : t('admin'))]), function () { if (state.me.role === 'demo') exitDemo(); else if (state.me.role) openAccount(); else openLogin(); }));
+    var me = state.me, signed = !!me.role;
+    add(grid, tap(tile('K blue', [el('p', 'big', signed ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')), el('small', null, signed ? t('account') : t('admin'))]), function () { if (state.me.role) openAccount(); else openLogin(); }));
     var o2 = tile('O', [el('p', 'big', 'RM'), el('small', null, t('madeBy'))], 'a'); o2.href = 'https://rachitratnammudaliar.github.io'; o2.target = '_blank'; o2.rel = 'noopener noreferrer'; add(grid, o2);
 
-    var s1 = el('section'); s1.id = 's1'; add(s1, grid);
-    // showcase and call to action (the lively part of the design)
-    var s2 = el('section'); s2.id = 's2';
-    var site = el('div', 'site'), left = el('div', 'sitel'); add(left, el('h4', null, 'PSe-6 · ' + t('today')));
-    items.slice(0, 3).forEach(function (x) { add(left, rowOf(x)); });
-    if (!items.length) add(left, el('p', 'empty', t('noClasses')));
-    add(site, left, el('div', 'blob'));
-    var lap = add(el('div', 'lap'), site), ph = el('div', 'ph', t('phone', { n: String(live.length) }));
-    var show = add(el('div', 'show'), el('h2', null, t('showH')), el('p', null, t('showP')), add(el('div', 'rig'), lap, ph)); show.setAttribute('data-r', ''); add(s2, show);
-    var s3 = el('section'); s3.id = 's3';
-    var cta = el('a', 'cta2', t('ctaBtn')); cta.href = 'https://rachitratnammudaliar.github.io'; cta.target = '_blank'; cta.rel = 'noopener noreferrer';
-    var show3 = add(el('div', 'show slim'), el('h2', null, t('ctaH')), el('p', null, t('ctaP')), cta); show3.setAttribute('data-r', ''); add(s3, show3);
-
+    // short about line: who built it, for which course, under which lecturer
+    var about = el('div', 'about'); about.setAttribute('data-r', '');
+    add(about, el('b', null, t('aboutTitle')), el('span', null, t('aboutLine')));
+    var s1 = el('section'); s1.id = 's1'; add(s1, about, grid);
     var foot = el('footer', 'credits');
     var by = el('a', null, t('studentLine')); by.href = 'https://rachitratnammudaliar.github.io'; by.target = '_blank'; by.rel = 'noopener noreferrer';
     var pv = el('a', null, t('privacy')); pv.href = '/privacy';
     add(foot, el('p', 'credits-name', t('projectName')), el('p', null, t('projectLine')), el('p', null, t('lecturerLine') + ' · ' + t('schoolLine')), by, pv);
-    return [s1, s2, s3, foot];
+    return [s1, foot];
   }
   function dueLabel(a, today) { var n = dayNo(a.due) - dayNo(today); return n === 0 ? t('dueToday') : n === 1 ? t('dueTomorrow') : t('dueIn', { n: n }); }
 
   // ----- pop-ups: week, today, deadlines, news (tap a tile to open) -----
   var dlg = el('dialog'); dlg.setAttribute('aria-label', 'Details');
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
-  dlg.addEventListener('close', function () { if (state.data) render(); else if (state.gate) renderGate(); });
+  dlg.addEventListener('close', function () { if (state.data) render(); });
   function popup(title, fill) {
     dlg.textContent = '';
     var box = el('div', 'dlg'), head = el('div', 'dlg-head'), x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t('close')); x.addEventListener('click', function () { dlg.close(); });
@@ -341,11 +332,11 @@
   function bar() {
     var b = document.getElementById('bar'); b.textContent = '';
     var left = el('div', 'bar-l'), right = el('div', 'bar-r');
-    add(left, el('span', 'brand', 'Cohort Hub'), el('span', 'grp', state.me.role === 'demo' ? t('testMode') : 'PSe-6'));
+    add(left, el('span', 'brand', 'Cohort Hub'), el('span', 'grp', 'PSe-6'));
     var p = el('div', 'langpill'); p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Language / Kalba');
     I.langs.forEach(function (c) { var k = el('button', c === lang ? 'is-on' : '', c.toUpperCase()); k.type = 'button'; k.lang = c; k.setAttribute('aria-pressed', c === lang ? 'true' : 'false'); k.addEventListener('click', function () { setLang(c); }); add(p, k); });
     var w = el('button', 'barbtn', t('weekShort')); w.type = 'button'; w.addEventListener('click', function () { openWeek(); });
-    var me = state.me, demo = me.role === 'demo', s = el('button', 'barbtn main', demo ? t('exitTest') : me.role ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')); s.type = 'button'; s.addEventListener('click', function () { if (state.me.role === 'demo') exitDemo(); else if (state.me.role) openAccount(); else openLogin(); });
+    var me = state.me, s = el('button', 'barbtn main', me.role ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')); s.type = 'button'; s.addEventListener('click', function () { if (state.me.role) openAccount(); else openLogin(); });
     add(left, p); if (state.data) add(right, w, s); add(b, left, right);
   }
   function setLang(c) {
@@ -361,7 +352,8 @@
     prog.style.transform = 'scaleX(' + Math.min(Math.max(sc, 0), 1) + ')';
     var secs = [].slice.call(root.querySelectorAll('section')), cur = 1, mid = innerHeight * 0.45;
     secs.forEach(function (x, i) { if (x.getBoundingClientRect().top < mid) cur = i + 1; });
-    if (secs.length && cur !== lastN) { pill.textContent = cur + '/' + secs.length; pill.classList.add('pop'); setTimeout(function () { pill.classList.remove('pop'); }, 260); lastN = cur; }
+    pill.hidden = secs.length < 2;
+    if (secs.length > 1 && cur !== lastN) { pill.textContent = cur + '/' + secs.length; pill.classList.add('pop'); setTimeout(function () { pill.classList.remove('pop'); }, 260); lastN = cur; }
     ticking = false;
   }
   addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
@@ -375,22 +367,8 @@
     els.forEach(function (e) { io.observe(e); });
   }
 
-  function startDemo() { return send('POST', '/api/demo/start').then(load).catch(function (e) { renderGate(errText(e)); }); }
-  function exitDemo() { return send('POST', '/api/logout').then(load); }
-  // not signed in: nothing from the server is shown, only the way in
-  function renderGate(problem) {
-    state.gate = true; bar(); root.textContent = '';
-    var g = el('section', 'gate'), dots = el('div', 'dots');
-    ['#0a84ff', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158'].forEach(function (c) { var i = el('i'); i.style.setProperty('--c', c); add(dots, i); });
-    var acts = el('div', 'acts'), a = el('button', 'gbtn', t('signIn')), b = el('button', 'gbtn ghost', t('requestAccount')), c = el('a', 'gbtn ghost', t('roleAdmin')), d = el('button', 'gbtn ghost', t('testBtn'));
-    d.type = 'button'; d.addEventListener('click', startDemo);
-    a.type = b.type = 'button'; a.addEventListener('click', function () { openLogin(); }); b.addEventListener('click', function () { openLogin('request'); }); c.href = '/admin';
-    add(acts, a, b, c, d); add(g, dots, el('h1', null, t('gateTitle')), el('p', null, t('gateText')), acts, problem ? el('p', 'gerr', problem) : null);
-    add(root, g, dlg);
-  }
   function render() {
     bar(); root.textContent = '';
-    if (!state.data && state.gate) { renderGate(); return; }
     if (!state.data) { add(root, el('p', 'empty', t('loadError'))); return; }
     build().forEach(function (n) { add(root, n); }); add(root, dlg);
     reveal(); lastN = 0; onScroll();
@@ -401,9 +379,8 @@
     return get('/api/overview').then(function (d) {
       state.data = d; state.offset = d.now.ms - Date.now();
       return Promise.all([get('/api/week?date=' + d.now.date).catch(function () { return null; }), get('/api/me').catch(function () { return { role: null }; })]);
-    }).then(function (r) { state.gate = false; state.week = r[0]; state.me = r[1] || { role: null }; state.done = state.me.done || []; if (!dlg.open) render(); })
-      .catch(function (e) {
-        if (e && e.status === 401) { state.data = null; state.week = null; state.me = { role: null }; state.done = []; state.gate = true; if (location.pathname === '/test' && !state.triedDemo) { state.triedDemo = true; return startDemo(); } if (!dlg.open) renderGate(); return; }
+    }).then(function (r) { state.week = r[0]; state.me = r[1] || { role: null }; state.done = state.me.done || []; if (!dlg.open) render(); })
+      .catch(function () {
         if (state.data) return;
         root.textContent = ''; var b = el('button', 'btn', t('retry')); b.type = 'button'; b.addEventListener('click', load);
         add(root, add(el('div', 'errbox'), el('p', 'empty', t('loadError')), b));
