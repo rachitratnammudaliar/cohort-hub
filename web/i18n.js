@@ -17,7 +17,8 @@
       dueSoonTile: 'Due soon', thisWeek: 'This week at a glance', privateT: 'Private by design', privateS: 'No ads, no tracking. Class information only.',
       lightDark: 'Light and dark mode', admin: 'Class rep sign-in', madeBy: 'Built by Rachit Mudaliar', group: 'Group PSe-6', updatedShort: 'Updated {d}',
       close: 'Close', showH: 'Your class, always up to date.', showP: 'Today\'s lessons, rooms, deadlines and changes on one page, in English and Lithuanian.',
-      ctaH: 'Built for PSe-6.', ctaP: 'A student project from Kauno Kolegija, designed and built by Rachit Mudaliar.', ctaBtn: 'Visit my site', phone: 'Today\n{n} classes', mins: 'in {t}',
+      ctaH: 'Built for PSe-6.', ctaP: 'A student project from Kauno Kolegija, designed and built by Rachit Mudaliar.',
+      projectName: 'PSe-6 Academic Information Integration and Cohort Hub', projectLine: 'Software Systems Engineering · first-semester project', lecturerLine: 'Lecturer: Dalė Lukšaitė', schoolLine: 'Kauno Kolegija Higher Education Institution', studentLine: 'Student: Rachit Mudaliar · Group PSe-6', ctaBtn: 'Visit my site', phone: 'Today\n{n} classes', mins: 'in {t}',
       days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
       hr: 'h', min: 'min', langName: 'English', skip: 'Skip to content',
       desc: 'Timetable, deadlines and changes for PSe-6.'
@@ -37,7 +38,8 @@
       dueSoonTile: 'Artimiausi terminai', thisWeek: 'Savaitė trumpai', privateT: 'Privatu', privateS: 'Jokios reklamos ar sekimo. Tik grupės informacija.',
       lightDark: 'Šviesus ir tamsus režimas', admin: 'Seniūno prisijungimas', madeBy: 'Sukūrė Rachit Mudaliar', group: 'Grupė PSe-6', updatedShort: 'Atnaujinta {d}',
       close: 'Uždaryti', showH: 'Jūsų grupė, visada naujausia.', showP: 'Šiandienos paskaitos, auditorijos, terminai ir pakeitimai viename puslapyje, lietuvių ir anglų kalbomis.',
-      ctaH: 'Sukurta PSe-6.', ctaP: 'Kauno kolegijos studento projektas. Sukūrė Rachit Mudaliar.', ctaBtn: 'Mano svetainė', phone: 'Šiandien\n{n} paskaitos', mins: 'po {t}',
+      ctaH: 'Sukurta PSe-6.', ctaP: 'Kauno kolegijos studento projektas. Sukūrė Rachit Mudaliar.',
+      projectName: 'PSe-6 Academic Information Integration and Cohort Hub', projectLine: 'Software Systems Engineering · pirmo semestro projektas', lecturerLine: 'Dėstytoja: Dalė Lukšaitė', schoolLine: 'Kauno kolegija', studentLine: 'Studentas: Rachit Mudaliar · Grupė PSe-6', ctaBtn: 'Mano svetainė', phone: 'Šiandien\n{n} paskaitos', mins: 'po {t}',
       days: ['Pr', 'An', 'Tr', 'Kt', 'Pn'],
       hr: 'val.', min: 'min.', langName: 'Lietuvių', skip: 'Pereiti į turinį',
       desc: 'PSe-6 tvarkaraštis, terminai ir pakeitimai.'

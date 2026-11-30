@@ -143,7 +143,9 @@
     var s3 = el('section'); s3.id = 's3';
     var cta = el('a', 'cta2', t('ctaBtn')); cta.href = 'https://rachitratnammudaliar.github.io'; cta.target = '_blank'; cta.rel = 'noopener noreferrer';
     var show3 = add(el('div', 'show slim'), el('h2', null, t('ctaH')), el('p', null, t('ctaP')), cta); show3.setAttribute('data-r', ''); add(s3, show3);
-    return [s1, s2, s3];
+    var foot = el('footer', 'credits');
+    add(foot, el('p', 'credits-name', t('projectName')), el('p', null, t('projectLine')), el('p', null, t('lecturerLine') + ' · ' + t('schoolLine')), el('p', null, t('studentLine')));
+    return [s1, s2, s3, foot];
   }
 
   // ----- week dialog -----
