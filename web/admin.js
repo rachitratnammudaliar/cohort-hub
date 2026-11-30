@@ -134,6 +134,38 @@
     return card;
   }
 
+  function accountsCard(courses) {
+    var card = el('section', 'card'); add(card, el('h2', null, 'Accounts'));
+    var box = el('div'); add(card, box);
+    function load() {
+      api('GET', '/api/admin/users').then(function (r) {
+        box.textContent = '';
+        if (!r.users.length) { add(box, el('p', 'empty', 'No account requests yet.')); return; }
+        r.users.forEach(function (u) {
+          var row = el('div', 'rowline acc'), info = el('div');
+          add(info, el('p', null, u.name + ' · ' + u.role), el('p', 'sub', u.email + ' · ' + u.status + (u.courses.length ? ' · ' + u.courses.join(', ') : '')));
+          var acts = el('div', 'acts');
+          function act(label, cls, fn) { var b = el('button', 'btn btn-small ' + cls, label); b.type = 'button'; b.addEventListener('click', function () { b.disabled = true; fn().then(load).catch(function (e) { b.disabled = false; info.appendChild(el('p', 'msg is-bad', problem(e))); }); }); add(acts, b); }
+          if (u.status === 'pending') {
+            var picks = [];
+            if (u.role === 'lecturer') {
+              var group = el('div', 'choice');
+              courses.forEach(function (c) { var cb = input('checkbox', 'course', { value: c }); add(group, add(el('label'), cb, el('span', null, c))); picks.push(cb); });
+              add(info, group);
+            }
+            act('Approve', '', function () { return api('POST', '/api/admin/users/' + u.id + '/approve', u.role === 'lecturer' ? { courses: picks.filter(function (p) { return p.checked; }).map(function (p) { return p.value; }) } : {}); });
+            act('Reject', 'btn-danger', function () { return api('POST', '/api/admin/users/' + u.id + '/reject'); });
+          } else {
+            if (u.status === 'active') act('Disable', 'btn-ghost', function () { return api('POST', '/api/admin/users/' + u.id + '/disable'); });
+            act('Delete', 'btn-danger', function () { return api('DELETE', '/api/admin/users/' + u.id); });
+          }
+          add(row, info, acts); add(box, row);
+        });
+      }).catch(function () { /* the rest of the page shows sign-in errors */ });
+    }
+    load(); return card;
+  }
+
   function start() {
     api('GET', '/api/admin/session').then(function (s) {
       if (!s.admin) return showLogin();
@@ -151,7 +183,7 @@
     out.addEventListener('click', function () { api('POST', '/api/admin/logout').then(showLogin); });
     var view = el('a', 'link back', 'View student page'); view.href = '/';
     add(root, add(el('header', 'top'), el('h1', null, 'Admin'), out),
-      view, changeCard(refresh), deadlineCard(refresh, courses), newsCard(refresh), holder);
+      view, accountsCard(courses), changeCard(refresh), deadlineCard(refresh, courses), newsCard(refresh), holder);
     refresh();
   }
 

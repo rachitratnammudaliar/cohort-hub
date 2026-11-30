@@ -2,11 +2,18 @@
 (function () {
   'use strict';
   var TZ = 'Europe/Vilnius', I = window.I18N, lang = 'en';
-  var state = { data: null, week: null, offset: 0, revealed: false };
+  var state = { data: null, week: null, offset: 0, revealed: false, me: { role: null }, done: [] };
   var root = document.getElementById('app');
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   try { var saved = localStorage.getItem('lang'); if (I.langs.indexOf(saved) >= 0) lang = saved; else if ((navigator.language || '').slice(0, 2) === 'lt') lang = 'lt'; } catch (e) { /* storage blocked */ }
+
+  function send(method, path, body) {
+    return fetch(path, { method: method, credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Error'); e.status = r.status; e.details = j.details; throw e; } return j; }); });
+  }
+  function errText(e) { return e.details && e.details.length ? e.details.join('. ') : (e.message || 'Error'); }
+  function isDone(id) { return state.done.indexOf(id) >= 0; }
 
   function t(k, v) { return I.t(lang, k, v); }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined && text !== null) n.textContent = text; return n; }
@@ -48,7 +55,7 @@
     var live = items.filter(function (o) { return o.status !== 'cancelled'; });
     var changed = items.filter(function (o) { return o.status === 'changed' || o.status === 'cancelled'; });
     var rest = items.filter(function (o) { return !f || o.id !== f.item.id; }).slice(0, 5);
-    var due = d.assignments, an = d.announcements[0];
+    var due = d.assignments.filter(function (a) { return !isDone(a.id); }), an = d.announcements[0];
     var grid = el('div', 'bento');
     // The page only shows what has something to say: empty tiles are left out and the grid closes the gaps.
     var small = [], wide = [];
@@ -108,6 +115,7 @@
   // ----- pop-ups: week, today, deadlines, news (tap a tile to open) -----
   var dlg = el('dialog'); dlg.setAttribute('aria-label', 'Details');
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', function () { if (state.data) render(); });
   function popup(title, fill) {
     dlg.textContent = '';
     var box = el('div', 'dlg'), head = el('div', 'dlg-head'), x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t('close')); x.addEventListener('click', function () { dlg.close(); });
@@ -160,11 +168,22 @@
     });
   }
   function openDue() {
-    var d = state.data, today = vilnius(nowMs()).date;
+    var d = state.data, today = vilnius(nowMs()).date, student = state.me.role === 'student';
     popup(t('dueSoonTile'), function (body) {
       d.assignments.forEach(function (a) {
-        var r = el('div', 'lrow' + (dayNo(a.due) - dayNo(today) <= 1 ? ' is-soon' : '')), mid = el('div', 'lmid');
+        var r = el('div', 'lrow' + (student ? ' withtick' : '') + (dayNo(a.due) - dayNo(today) <= 1 ? ' is-soon' : '') + (student && isDone(a.id) ? ' is-done' : '')), mid = el('div', 'lmid');
         add(mid, el('b', null, a.title), el('small', null, a.course + (a.note ? ' · ' + a.note : '')));
+        if (student) {
+          var box = inp('checkbox', 'done', { 'aria-label': t('markDone') + ': ' + a.title }); box.className = 'tick'; box.checked = isDone(a.id);
+          box.addEventListener('change', function () {
+            var want = box.checked; box.disabled = true;
+            send('POST', '/api/me/done', { assignmentId: a.id, done: want }).then(function () {
+              state.done = state.done.filter(function (x) { return x !== a.id; }); if (want) state.done.push(a.id);
+              r.classList.toggle('is-done', want); box.disabled = false;
+            }).catch(function () { box.checked = !want; box.disabled = false; });
+          });
+          add(r, box);
+        }
         add(r, el('i', null, fmt(a.due, { day: 'numeric', month: 'short' })), mid, el('em', null, dueLabel(a, today))); add(body, r);
       });
     });
@@ -178,20 +197,89 @@
   }
 
   // ----- top bar: language, week, sign in -----
-  var login = el('dialog'); login.setAttribute('aria-label', 'Sign in');
-  login.addEventListener('click', function (e) { if (e.target === login) login.close(); });
-  function openLogin() {
-    login.textContent = '';
-    var box = el('div', 'dlg'), head = el('div', 'dlg-head'), x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t('close')); x.addEventListener('click', function () { login.close(); });
-    add(head, el('h2', null, t('signInAs')), x); add(box, head);
-    var list = el('div', 'roles');
-    [['roleAdmin', '/admin', true], ['roleLecturer', null, false], ['roleStudent', null, false]].forEach(function (r) {
-      var n = r[2] ? el('a', 'role') : el('div', 'role is-off');
-      if (r[2]) n.href = r[1];
-      add(n, el('b', null, t(r[0])), el('span', null, r[2] ? '' : t('soon')));
-      add(list, n);
+  // ----- sign in, request an account, account menu, lecturer panel (all in the same pop-up style) -----
+  function field(label, input) { var l = el('label', 'field'); add(l, el('span', null, label), input); return l; }
+  function inp(type, name, attrs) { var i = el('input'); i.type = type; i.name = name; Object.keys(attrs || {}).forEach(function (k) { i.setAttribute(k, attrs[k]); }); return i; }
+  function say(box, text, good) { box.textContent = text; box.className = 'msg ' + (good ? 'is-ok' : 'is-bad'); }
+  function afterAuth() { return load(); }
+
+  function openLogin(mode) {
+    var req = mode === 'request';
+    popup(req ? t('requestAccount') : t('signIn'), function (body) {
+      var form = el('form', 'authform'), msg = el('p', 'msg'); msg.setAttribute('role', 'status');
+      var name = req ? inp('text', 'name', { required: 'required', minlength: '2', maxlength: '60', autocomplete: 'name' }) : null;
+      var email = inp('email', 'email', { required: 'required', maxlength: '254', autocomplete: req ? 'email' : 'username' });
+      var pw = inp('password', 'password', { required: 'required', maxlength: '128', autocomplete: req ? 'new-password' : 'current-password' });
+      var role = null, rs = null, rl = null;
+      if (req) {
+        role = el('div', 'choice'); role.setAttribute('role', 'radiogroup');
+        rs = inp('radio', 'role', { value: 'student', checked: 'checked' }); rl = inp('radio', 'role', { value: 'lecturer' });
+        add(role, add(el('label'), rs, el('span', null, t('roleStudent'))), add(el('label'), rl, el('span', null, t('roleLecturer'))));
+      }
+      var btn = el('button', 'btn', req ? t('sendRequest') : t('signIn')); btn.type = 'submit';
+      add(form, name ? field(t('fullName'), name) : null, role, field(t('email'), email), field(t('password'), pw), btn, msg);
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault(); btn.disabled = true; say(msg, t('checking'), true);
+        var p = req ? send('POST', '/api/account/request', { name: name.value, email: email.value, password: pw.value, role: rl.checked ? 'lecturer' : 'student' })
+                    : send('POST', '/api/login', { email: email.value, password: pw.value });
+        p.then(function (r) {
+          pw.value = '';
+          if (req) { form.textContent = ''; add(form, el('p', 'msg is-ok', t('requestSent'))); return; }
+          return afterAuth().then(function () { if (r.role === 'lecturer') openLecturer(); else dlg.close(); });
+        }).catch(function (e) { say(msg, errText(e), false); btn.disabled = false; });
+      });
+      add(body, form);
+      var alt = el('div', 'altlinks');
+      var sw = el('button', 'textbtn', req ? t('haveAccount') : t('requestAccount')); sw.type = 'button'; sw.addEventListener('click', function () { openLogin(req ? undefined : 'request'); });
+      var ad = el('a', 'textbtn', t('roleAdmin')); ad.href = '/admin';
+      add(alt, sw, ad); add(body, alt);
+      (req ? name : email).focus();
     });
-    add(box, list); add(login, box); if (!login.open) login.showModal();
+  }
+
+  function openAccount() {
+    var me = state.me;
+    popup(me.name || t('account'), function (body) {
+      add(body, el('p', 'sub', me.role === 'lecturer' ? t('roleLecturer') : me.role === 'student' ? t('roleStudent') : t('roleAdmin')));
+      var list = el('div', 'roles');
+      if (me.role === 'lecturer') { var m = el('button', 'role'); m.type = 'button'; add(m, el('b', null, t('myCourses'))); m.addEventListener('click', openLecturer); add(list, m); }
+      if (me.role === 'admin') { var a = el('a', 'role'); a.href = '/admin'; add(a, el('b', null, t('roleAdmin'))); add(list, a); }
+      var out = el('button', 'role is-plain'); out.type = 'button'; add(out, el('b', null, t('signOut')));
+      out.addEventListener('click', function () { send('POST', '/api/logout').then(afterAuth).then(function () { dlg.close(); }); });
+      add(list, out); add(body, list);
+    });
+  }
+
+  function openLecturer() {
+    popup(t('myCourses'), function (body) {
+      function refresh() {
+        fetch('/api/lecturer/mine', { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) { if (!r.ok) throw new Error('x'); return r.json(); }).then(function (mine) {
+          body.textContent = '';
+          function courseSel() { var s = el('select'); s.name = 'course'; mine.courses.forEach(function (c) { var o = el('option', null, c); o.value = c; add(s, o); }); return s; }
+          var dform = el('form', 'authform'), dmsg = el('p', 'msg'), dc = courseSel(), dt = inp('text', 'title', { required: 'required', maxlength: '80', autocomplete: 'off' }), dd = inp('date', 'due', { required: 'required', value: vilnius(nowMs()).date }), dn = inp('text', 'note', { maxlength: '200', autocomplete: 'off' }), db = el('button', 'btn', t('addDeadline')); db.type = 'submit';
+          add(dform, el('h3', null, t('deadlines')), field(t('course'), dc), field(t('what'), dt), field(t('dueDate'), dd), field(t('note'), dn), db, dmsg);
+          dform.addEventListener('submit', function (ev) { ev.preventDefault(); db.disabled = true; var b = { course: dc.value, title: dt.value, due: dd.value }; if (dn.value) b.note = dn.value;
+            send('POST', '/api/lecturer/assignments', b).then(function () { return load().then(refresh); }).catch(function (e) { say(dmsg, errText(e), false); db.disabled = false; }); });
+          var nform = el('form', 'authform'), nmsg = el('p', 'msg'), nc = courseSel(), nt = inp('text', 'title', { required: 'required', maxlength: '80', autocomplete: 'off' }), nb = el('textarea'), nbtn = el('button', 'btn', t('publish')); nb.maxLength = 500; nb.required = true; nbtn.type = 'submit';
+          add(nform, el('h3', null, t('news')), field(t('course'), nc), field(t('title'), nt), field(t('message'), nb), nbtn, nmsg);
+          nform.addEventListener('submit', function (ev) { ev.preventDefault(); nbtn.disabled = true;
+            send('POST', '/api/lecturer/announcements', { course: nc.value, title: nt.value, body: nb.value }).then(function () { return load().then(refresh); }).catch(function (e) { say(nmsg, errText(e), false); nbtn.disabled = false; }); });
+          add(body, dform, nform);
+          function items(title, list, kind) {
+            if (!list.length) return;
+            add(body, el('h3', null, title));
+            list.forEach(function (x) {
+              var r = el('div', 'lrow lrow-rm'), mid = el('div', 'lmid'); add(mid, el('b', null, x.title), el('small', null, x.course + (x.due ? ' · ' + x.due : '')));
+              var rm = el('button', 'x', '×'); rm.type = 'button'; rm.setAttribute('aria-label', t('remove'));
+              rm.addEventListener('click', function () { rm.disabled = true; send('DELETE', '/api/lecturer/' + kind + '/' + x.id).then(function () { return load().then(refresh); }).catch(function () { rm.disabled = false; }); });
+              add(r, mid, rm); add(body, r);
+            });
+          }
+          items(t('deadlines'), mine.assignments, 'assignments'); items(t('news'), mine.announcements, 'announcements');
+        }).catch(function () { body.textContent = ''; add(body, el('p', 'empty', t('loadError'))); });
+      }
+      refresh();
+    });
   }
   function bar() {
     var b = document.getElementById('bar'); b.textContent = '';
@@ -200,7 +288,7 @@
     var p = el('div', 'langpill'); p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Language / Kalba');
     I.langs.forEach(function (c) { var k = el('button', c === lang ? 'is-on' : '', c.toUpperCase()); k.type = 'button'; k.lang = c; k.setAttribute('aria-pressed', c === lang ? 'true' : 'false'); k.addEventListener('click', function () { setLang(c); }); add(p, k); });
     var w = el('button', 'barbtn', t('weekShort')); w.type = 'button'; w.addEventListener('click', function () { openWeek(); });
-    var s = el('button', 'barbtn main', t('signIn')); s.type = 'button'; s.addEventListener('click', openLogin);
+    var me = state.me, s = el('button', 'barbtn main', me.role ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')); s.type = 'button'; s.addEventListener('click', function () { if (state.me.role) openAccount(); else openLogin(); });
     add(left, p); add(right, w, s); add(b, left, right);
   }
   function setLang(c) {
@@ -212,7 +300,7 @@
   function render() {
     bar(); root.textContent = '';
     if (!state.data) { add(root, el('p', 'empty', t('loadError'))); return; }
-    build().forEach(function (n) { add(root, n); }); add(root, dlg); add(root, login);
+    build().forEach(function (n) { add(root, n); }); add(root, dlg);
     if (!state.revealed) {
       var els = [].slice.call(root.querySelectorAll('[data-r]'));
       els.forEach(function (e, i) { e.style.setProperty('--d', Math.min(i, 8) * 60 + 'ms'); });
@@ -226,8 +314,8 @@
   function load() {
     return get('/api/overview').then(function (d) {
       state.data = d; state.offset = d.now.ms - Date.now();
-      return get('/api/week?date=' + d.now.date).catch(function () { return null; });
-    }).then(function (w) { state.week = w; render(); })
+      return Promise.all([get('/api/week?date=' + d.now.date).catch(function () { return null; }), get('/api/me').catch(function () { return { role: null }; })]);
+    }).then(function (r) { state.week = r[0]; state.me = r[1] || { role: null }; state.done = state.me.done || []; if (!dlg.open) render(); })
       .catch(function () {
         if (state.data) return;
         root.textContent = ''; var b = el('button', 'btn', t('retry')); b.type = 'button'; b.addEventListener('click', load);
@@ -237,7 +325,7 @@
 
   document.documentElement.lang = lang;
   load();
-  setInterval(function () { if (state.data && !dlg.open && !login.open) render(); }, 60000);
+  setInterval(function () { if (state.data && !dlg.open) render(); }, 60000);
   setInterval(load, 5 * 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
 })();
