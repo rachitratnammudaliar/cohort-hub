@@ -22,7 +22,7 @@ function ask(prompt) {
 }
 
 (async () => {
-  const a = await ask('Choose the admin password (8+ characters, with an upper-case letter, a number and a special character): ');
+  const a = await ask('Choose the admin password (6 or more characters, anything you like): ');
   const errors = checkPasswordPolicy(a);
   if (errors.length) { console.error('Not accepted: ' + errors.join('. ') + '.'); process.exit(1); }
   const b = await ask('Type it again: ');

@@ -113,18 +113,17 @@ test('attack 9: passwords are hashed (scrypt), salted, and compared safely', asy
   assert.strictEqual(await verifyPassword('anything', undefined), false);          // unknown account: same work, false
   assert.strictEqual(needsRehash(h1), false);
 });
-test('password rules', () => {
-  assert.ok(checkPasswordPolicy('short').length);
-  assert.ok(checkPasswordPolicy('alllowercase1!').length);      // needs an upper-case letter
-  assert.ok(checkPasswordPolicy('NoNumber!!').length);          // needs a number
-  assert.ok(checkPasswordPolicy('NoSpecial12').length);         // needs a special character
-  assert.ok(checkPasswordPolicy('P@ssw0rd').length);            // common
-  assert.deepStrictEqual(checkPasswordPolicy('Tiger#2026'), []);
-  assert.ok(checkPasswordPolicy('password123').length);
-  assert.ok(checkPasswordPolicy('aaaaaaaaaaaaaa').length);
-  assert.ok(checkPasswordPolicy('Rachit.mudaliar-2026', 'rachit.mudaliar@x.lt').length);
+test('password rules (light: no upper-case, number or symbol rules)', () => {
+  assert.ok(checkPasswordPolicy('short').length);                  // under 6
+  assert.ok(checkPasswordPolicy('123456').length);                 // one of the most common
+  assert.ok(checkPasswordPolicy('qwerty123').length);
+  assert.ok(checkPasswordPolicy('aaaaaaaa').length);               // one repeated character
+  assert.ok(checkPasswordPolicy('rachit.mudaliar-2026', 'rachit.mudaliar@x.lt').length);
+  assert.deepStrictEqual(checkPasswordPolicy('tiger2026'), []);    // plain lower-case and numbers are fine
+  assert.deepStrictEqual(checkPasswordPolicy('moonriver'), []);
   assert.deepStrictEqual(checkPasswordPolicy('Violet-train-sparkle-9'), []);
 });
+
 test('attack 9: lockout after repeated wrong passwords, doubling each time', () => {
   const l = createLockout({ maxFails: 3, baseMs: 1000 }); let now = 1_000_000;
   for (let i = 0; i < 3; i++) l.fail('a@x.lt', now);
