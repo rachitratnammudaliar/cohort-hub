@@ -33,7 +33,7 @@
   // ---------- sign in ----------
   function showLogin() {
     root.textContent = '';
-    var bar = add(el('header', 'bar'), add(el('p', 'brand'), el('span', 'brand-mark', 'PSe-6'), el('span', 'brand-sub', 'Admin')));
+    var bar = add(el('header', 'top'), el('h1', null, 'Admin'));
     var card = el('form', 'card'); card.setAttribute('autocomplete', 'on');
     var user = input('text', 'username', { autocomplete: 'username', value: 'admin', hidden: 'hidden' });
     var pw = input('password', 'password', { autocomplete: 'current-password', required: 'required', maxlength: '128' });
@@ -149,8 +149,8 @@
     root.textContent = '';
     var out = el('button', 'btn btn-ghost btn-small', 'Sign out'); out.type = 'button';
     out.addEventListener('click', function () { api('POST', '/api/admin/logout').then(showLogin); });
-    var view = el('a', 'link', 'View student page'); view.href = '/';
-    add(root, add(el('header', 'bar'), add(el('p', 'brand'), el('span', 'brand-mark', 'PSe-6'), el('span', 'brand-sub', 'Admin')), out),
+    var view = el('a', 'link back', 'View student page'); view.href = '/';
+    add(root, add(el('header', 'top'), el('h1', null, 'Admin'), out),
       view, changeCard(refresh), deadlineCard(refresh, courses), newsCard(refresh), holder);
     refresh();
   }
