@@ -375,21 +375,22 @@
     els.forEach(function (e) { io.observe(e); });
   }
 
-  function startDemo() { return send('POST', '/api/demo/start').then(load).catch(function () { /* stays on the sign-in page */ }); }
+  function startDemo() { return send('POST', '/api/demo/start').then(load).catch(function (e) { renderGate(errText(e)); }); }
   function exitDemo() { return send('POST', '/api/logout').then(load); }
   // not signed in: nothing from the server is shown, only the way in
-  function renderGate() {
+  function renderGate(problem) {
     state.gate = true; bar(); root.textContent = '';
     var g = el('section', 'gate'), dots = el('div', 'dots');
     ['#0a84ff', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158'].forEach(function (c) { var i = el('i'); i.style.setProperty('--c', c); add(dots, i); });
     var acts = el('div', 'acts'), a = el('button', 'gbtn', t('signIn')), b = el('button', 'gbtn ghost', t('requestAccount')), c = el('a', 'gbtn ghost', t('roleAdmin')), d = el('button', 'gbtn ghost', t('testBtn'));
     d.type = 'button'; d.addEventListener('click', startDemo);
     a.type = b.type = 'button'; a.addEventListener('click', function () { openLogin(); }); b.addEventListener('click', function () { openLogin('request'); }); c.href = '/admin';
-    add(acts, a, b, c, d); add(g, dots, el('h1', null, t('gateTitle')), el('p', null, t('gateText')), acts);
+    add(acts, a, b, c, d); add(g, dots, el('h1', null, t('gateTitle')), el('p', null, t('gateText')), acts, problem ? el('p', 'gerr', problem) : null);
     add(root, g, dlg);
   }
   function render() {
     bar(); root.textContent = '';
+    if (!state.data && state.gate) { renderGate(); return; }
     if (!state.data) { add(root, el('p', 'empty', t('loadError'))); return; }
     build().forEach(function (n) { add(root, n); }); add(root, dlg);
     reveal(); lastN = 0; onScroll();
