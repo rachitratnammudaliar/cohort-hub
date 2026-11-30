@@ -1,5 +1,5 @@
 'use strict';
-// The /api routes. Everything except /api/health needs a signed-in, approved account (student, lecturer or admin).
+// The /api routes. Reading the timetable is public (class information). Accounts, lecturer tools and admin tools need a session.
 // Changing anything needs the admin session, a matching Origin, a JSON body and a valid schema.
 const tt = require('../src/core/timetable');
 const { localParts } = require('../src/core/ics');
@@ -49,7 +49,6 @@ function createApi({ store, template, adminHash, sessions, audit, loginLimiter, 
     const s = sessions.get(parseCookies(req.headers.cookie)[COOKIE], clock());
     if (!s) return null;
     if (s.role === 'admin') return { role: 'admin', id: 'admin', actor: 'admin' };
-    if (s.role === 'demo') return { role: 'demo', id: 'demo', name: 'Test mode', actor: 'demo' };
     const u = /^u(\d{1,9})$/.test(String(s.userId)) ? store.userById(Number(String(s.userId).slice(1))) : null;
     if (!u || u.status !== 'active' || u.role !== s.role) return null;     // disabled or removed accounts lose access at once
     return { role: u.role, id: u.id, name: u.name, courses: u.courses, actor: `user:${u.id}` };
@@ -70,10 +69,8 @@ function createApi({ store, template, adminHash, sessions, audit, loginLimiter, 
     const m = req.method;
     const ctx = { actor: 'admin', ip };
 
-    // ---------- reads: any signed-in, approved account, or a 30-minute test-mode session (read-only) ----------
+    // ---------- reads: public ----------
     if (m === 'GET' && (p === '/api/overview' || p === '/api/day' || p === '/api/week' || p === '/api/lessons')) {
-      const w = whoIs(req);
-      if (!w) throw new HttpError(401, 'Sign in required');
       const d = data();
       if (p === '/api/overview') {
         const { date, time } = nowParts();
@@ -92,17 +89,6 @@ function createApi({ store, template, adminHash, sessions, audit, loginLimiter, 
       if (p === '/api/day') return ok({ date: dateParam(url), items: tt.resolveDay(d, dateParam(url)) }, { cache: true });
       if (p === '/api/week') return ok(tt.resolveWeek(d, dateParam(url)), { cache: true });
       return ok({ lessons, courses: courseNames }, { cache: true });
-    }
-
-    // ---------- test mode: 30 minutes of read-only access without signing in ----------
-    if (p === '/api/demo/start' && m === 'POST') {
-      csrf(req);
-      const rl = loginLimiter.check(ip);
-      if (!rl.allowed) throw Object.assign(new HttpError(429, 'Too many attempts'), { retryAfter: rl.retryAfter });
-      await readJson(req, { maxBytes: 64 });
-      const token = sessions.create('demo', 'demo', clock(), 30 * 60 * 1000);
-      audit.record('demo.start', { actor: 'demo', ip });
-      return ok({ role: 'demo', minutes: 30 }, { headers: { 'Set-Cookie': sessionCookie(token, 30 * 60) } });
     }
 
     // ---------- admin sign-in ----------

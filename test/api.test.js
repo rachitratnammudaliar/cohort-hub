@@ -167,18 +167,6 @@ test('API: sign out ends the session', async (t) => {
   assert.equal((await call('GET', '/api/admin/changes', undefined, h)).status, 401);
 });
 
-test('API: the timetable is private: no session, no data', async (t) => {
-  const { server, call, login } = await boot(); t.after(() => server.close());
-  for (const p of ['/api/overview', '/api/week', '/api/day?date=2026-11-09', '/api/lessons']) {
-    const r = await call('GET', p, undefined, { Cookie: '' });
-    assert.equal(r.status, 401, p);
-    assert.equal(JSON.stringify(r.json).includes('Professional English'), false);
-  }
-  assert.equal((await call('GET', '/api/health')).status, 200);       // the health check stays open for the deploy script
-  const admin = await login();
-  assert.equal((await call('GET', '/api/overview', undefined, admin)).status, 200);
-});
-
 test('API: /api/admin/data is for the admin only and holds no password hashes', async (t) => {
   const { server, call, login } = await boot(); t.after(() => server.close());
   assert.equal((await call('GET', '/api/admin/data', undefined, { Cookie: '' })).status, 401);
@@ -199,29 +187,9 @@ test('Pages: /data is served, and shows nothing before the admin signs in', asyn
   assert.equal((await fetch(base + '/data.js')).status, 200);
 });
 
-test('Test mode: 30 minutes of read-only access to the timetable, nothing else', async (t) => {
-  const { server, call, login } = await boot(); t.after(() => server.close());
-  const start = await call('POST', '/api/demo/start', {});
-  assert.equal(start.status, 200);
-  const demo = { Cookie: start.headers.get('set-cookie').split(';')[0] };
-  assert.match(start.headers.get('set-cookie'), /Max-Age=1800/);
-  const o = (await call('GET', '/api/overview', undefined, demo)).json;
-  assert.equal(o.today[0].course, 'Professional English');
-  assert.equal((await call('GET', '/api/me', undefined, demo)).json.role, 'demo');
-  // it cannot reach accounts, the admin data, or change anything
-  assert.equal((await call('GET', '/api/admin/data', undefined, demo)).status, 403);
-  assert.equal((await call('GET', '/api/admin/users', undefined, demo)).status, 403);
-  assert.equal((await call('POST', '/api/admin/assignments', { course: 'Mathematics', title: 'x', due: '2026-12-01' }, demo)).status, 403);
-  assert.equal((await call('POST', '/api/me/done', { assignmentId: 1, done: true }, demo)).status, 403);
-  assert.equal((await call('GET', '/api/lecturer/mine', undefined, demo)).status, 403);
-  assert.equal((await call('GET', '/api/overview', undefined, { Cookie: '' })).status, 401);   // no cookie, no data
-});
-
-test('Test mode ends after 30 minutes', async (t) => {
-  let now = CLOCK;
-  const { server, call } = await boot({ clock: () => now }); t.after(() => server.close());
-  const start = await call('POST', '/api/demo/start', {});
-  const demo = { Cookie: start.headers.get('set-cookie').split(';')[0] };
-  now += 20 * 60 * 1000; assert.equal((await call('GET', '/api/overview', undefined, demo)).status, 200);
-  now += 31 * 60 * 1000; assert.equal((await call('GET', '/api/overview', undefined, demo)).status, 401);
+test('API: the timetable is public, but accounts and admin data are not', async (t) => {
+  const { server, call } = await boot(); t.after(() => server.close());
+  for (const p of ['/api/overview', '/api/week', '/api/day?date=2026-11-09', '/api/lessons']) assert.equal((await call('GET', p, undefined, { Cookie: '' })).status, 200, p);
+  for (const p of ['/api/admin/data', '/api/admin/users', '/api/lecturer/mine']) assert.equal((await call('GET', p, undefined, { Cookie: '' })).status, 401, p);
+  assert.equal((await call('POST', '/api/demo/start', {})).status, 404);       // the test-mode door is gone
 });
