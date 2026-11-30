@@ -54,43 +54,41 @@
     var f = d.focus, items = d.today;
     var live = items.filter(function (o) { return o.status !== 'cancelled'; });
     var changed = items.filter(function (o) { return o.status === 'changed' || o.status === 'cancelled'; });
-    var rest = items.filter(function (o) { return !f || o.id !== f.item.id; }).slice(0, 5);
+    var rest = items.filter(function (o) { return !f || o.id !== f.item.id; });
     var due = d.assignments.filter(function (a) { return !isDone(a.id); }), an = d.announcements[0];
-    var grid = el('div', 'bento');
-    // The page only shows what has something to say: empty tiles are left out and the grid closes the gaps.
-    var small = [], panels = [], upd = d.updated ? vilnius(Date.parse(d.updated)).time : now.time;
+    var grid = el('div', 'bento'), upd = d.updated ? vilnius(Date.parse(d.updated)).time : now.time;
+    var week = state.week ? state.week.days : [];
+    var tomorrowDate = new Date((dayNo(today) + 1) * 86400000).toISOString().slice(0, 10);
+    var tmr = week.filter(function (x) { return x.date === tomorrowDate; })[0];
+    var tmrFirst = tmr ? tmr.items.filter(function (o) { return o.status !== 'cancelled'; })[0] : null;
+    var weekCount = week.reduce(function (n, x) { return n + x.items.filter(function (o) { return o.status !== 'cancelled'; }).length; }, 0);
 
-    small.push(tap(tile('A', [el('p', 'num', String(Number(today.slice(8)))), el('small', null, cap(fmt(today, { weekday: 'long' })) + ' · ' + fmt(today, { month: 'long' }))]), function () { openWeek(); }));
-    var b = null;
+    // A date, B countdown, C classes today
+    add(grid, tap(tile('A', [el('p', 'num', String(Number(today.slice(8)))), el('small', null, cap(fmt(today, { weekday: 'long' })) + ' · ' + fmt(today, { month: 'long' }))]), function () { openWeek(); }));
+    var b;
     if (f && f.kind === 'now') b = [el('p', 'big', span(mins(f.item.end) - mins(now.time))), el('small', null, cap(t('endsIn', { t: '' }).trim()))];
     else if (f && f.item.date === today) b = [el('p', 'big', span(mins(f.item.start) - mins(now.time))), el('small', null, cap(t('startsIn', { t: '' }).trim()))];
     else if (f) b = [el('p', 'big', dayNo(f.item.date) - dayNo(today) === 1 ? cap(t('tomorrow')) : cap(fmt(f.item.date, { weekday: 'short' }))), el('small', null, t('next'))];
-    if (b) small.push(tile('dark', b));
-    if (live.length) small.push(tap(tile('', [el('p', 'num', String(live.length)), el('small', null, t('classesToday'))]), openToday));
-    if (due.length) small.push(tap(tile('scene', [el('p', 'big clip', due[0].title), el('small', null, dueLabel(due[0], today))]), openDue));
-    if (changed.length) small.push(tap(tile('warn', [el('p', 'num', String(changed.length)), el('small', null, t('roomChanges'))]), openToday));
-    small.push(tile('', [el('p', 'num', upd), el('small', null, t('updatedShort', { d: '' }).trim())]));   // dropped first when the row is full
+    else b = [el('p', 'big', '–'), el('small', null, t('next'))];
+    add(grid, tile('B dark', b));
+    add(grid, tap(tile('C', [el('p', 'num', String(live.length)), el('small', null, t('classesToday'))]), openToday));
 
-    var ann = an ? tap(tile('gr w2', [el('small', null, t('latest')), el('p', 'big clip', an.title), el('small', 'clip', an.body)]), openNews) : null;
-    // the top strip is 7 columns wide: keep the most useful tiles and let the last one use any space left over
-    var room = 7 - (ann ? 2 : 0);
-    while (small.length > room) small.pop();
-    if (small.length % 2 === 1) small[small.length - 1].classList.add('mspan');   // phone: no lonely half-row
-    var strip = el('div', 'strip'), body = el('div', 'body');
-    small.forEach(function (n) { add(strip, n); }); if (ann) add(strip, ann);
-    add(grid, strip, body);
+    // D next deadline (or the week's class count when nothing is due)
+    add(grid, due.length ? tap(tile('D scene', [el('p', 'big clip', due[0].title), el('small', null, dueLabel(due[0], today))]), openDue)
+                         : tap(tile('D scene', [el('p', 'num', String(weekCount)), el('small', null, t('classesWeek'))]), function () { openWeek(); }));
+    add(grid, tile('E', [el('p', 'num', upd), el('small', null, t('updatedShort', { d: '' }).trim())]));
 
-    if (rest.length) {
-      var rows = el('div', 'rows'); rest.forEach(function (o) { add(rows, rowOf(o)); });
-      panels.push(tap(tile('w2 left', [el('small', null, t('later')), rows]), openToday));
-    }
-    if (due.length) {
-      var dues = el('div', 'rows dues');
-      due.slice(0, 4).forEach(function (x) { add(dues, add(el('div', 'row' + (dayNo(x.due) - dayNo(today) <= 1 ? ' soon' : '')), el('span', null, x.title + ' · ' + x.course), el('em', null, dueLabel(x, today)))); });
-      panels.push(tap(tile('w2 left blue', [el('small', null, t('dueSoonTile')), dues]), openDue));
-    }
+    // F announcement (or tomorrow's first lesson)
+    if (an) add(grid, tap(tile('F gr', [el('small', null, t('latest')), el('p', 'big clip', an.title), el('small', 'clip', an.body)]), openNews));
+    else add(grid, tap(tile('F gr', tmrFirst ? [el('small', null, cap(t('tomorrow'))), el('p', 'big', tmrFirst.start + ' · ' + tmrFirst.course), el('small', null, tmrFirst.room || (tmrFirst.online ? t('online') : ''))]
+                                             : [el('small', null, cap(t('tomorrow'))), el('p', 'big', t('weekFree')), el('small', null, '')]), openToday));
 
-    // hero: the lesson to go to
+    // G later today
+    var rows = el('div', 'rows');
+    if (rest.length) rest.slice(0, 4).forEach(function (o) { add(rows, rowOf(o)); }); else add(rows, el('p', 'empty', items.length ? t('noMore') : t('noClasses')));
+    add(grid, tap(tile('G left', [el('small', null, items.length ? t('later') : t('today')), rows]), openToday));
+
+    // M hero: the lesson to go to
     var hero;
     if (!f) hero = [el('p', 'kick', t('today')), el('p', 'course', t('noClasses'))];
     else {
@@ -104,10 +102,35 @@
       hero = [el('p', 'kick', kick), el('p', 'time', o.start + '–' + o.end), el('p', 'course', o.course), o.lecturer ? el('p', 'lect', o.lecturer) : null, statusTag(o), chip];
       if (o.online && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(o.online)) { var a = el('a', 'link', t('online')); a.href = o.online; a.target = '_blank'; a.rel = 'noopener noreferrer'; hero.splice(5, 0, a); }
     }
-    var cols = 7 - 2 * panels.length;
-    var heroTile = tile('hero c' + cols, hero);
-    if (panels.length === 2) { add(body, panels[0]); add(body, heroTile); add(body, panels[1]); }
-    else { add(body, heroTile); panels.forEach(function (p) { add(body, p); }); }
+    add(grid, tile('M hero', hero));
+
+    // R1 open week, R2 room changes
+    add(grid, tap(tile('R1 blue', [el('p', 'big', t('weekBtn')), el('small', null, t('week'))]), function () { openWeek(); }));
+    add(grid, tap(tile('R2' + (changed.length ? ' warn' : ''), changed.length ? [el('p', 'num', String(changed.length)), el('small', null, t('roomChanges'))] : [el('p', 'big', t('asPlanned')), el('small', null, t('roomChanges'))]), openToday));
+
+    // H week at a glance
+    var bars = el('div', 'bars'), labels = el('div', 'dayrow'), days5 = week.slice(0, 5);
+    var totals = days5.map(function (dy) { return dy.items.reduce(function (s, o) { return o.status === 'cancelled' ? s : s + mins(o.end) - mins(o.start); }, 0); });
+    var peak = Math.max.apply(null, totals.concat([1])), short = t('days');
+    for (var i = 0; i < 5; i++) {
+      var bb = el('b', days5[i] && days5[i].date === today ? 'today' : ''); bb.style.setProperty('--h', String(totals[i] ? Math.round(totals[i] / peak * 100) : 6)); add(bars, bb);
+      add(labels, el('span', null, short[i]));
+    }
+    add(grid, tap(tile('H', [bars, labels, el('small', null, t('thisWeek'))]), function () { openWeek(); }));
+
+    // S due soon
+    var dues = el('div', 'rows dues');
+    if (due.length) due.slice(0, 2).forEach(function (x) { add(dues, add(el('div', 'row' + (dayNo(x.due) - dayNo(today) <= 1 ? ' soon' : '')), el('span', null, x.title + ' · ' + x.course), el('em', null, dueLabel(x, today)))); });
+    else add(dues, el('p', 'empty', t('noDeadlines')));
+    add(grid, tap(tile('S left blue', [el('small', null, t('dueSoonTile')), dues]), openDue));
+
+    // bottom row: private, group, light/dark, sign in, RM
+    add(grid, tile('V ti', [el('p', 'big', t('privateT')), el('small', null, t('privateS'))]));
+    add(grid, tile('T dark', [el('p', 'big', 'PSe-6'), el('small', null, t('group'))]));
+    add(grid, tile('L', [add(el('div', 'lm'), el('i'), el('i')), el('small', null, t('lightDark'))]));
+    var me = state.me, signed = !!me.role;
+    add(grid, tap(tile('K blue', [el('p', 'big', signed ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')), el('small', null, signed ? t('account') : t('admin'))]), function () { if (state.me.role) openAccount(); else openLogin(); }));
+    var o2 = tile('O', [el('p', 'big', 'RM'), el('small', null, t('madeBy'))], 'a'); o2.href = 'https://rachitratnammudaliar.github.io'; o2.target = '_blank'; o2.rel = 'noopener noreferrer'; add(grid, o2);
 
     var s1 = el('section'); s1.id = 's1'; add(s1, grid);
     // showcase and call to action (the lively part of the design)
