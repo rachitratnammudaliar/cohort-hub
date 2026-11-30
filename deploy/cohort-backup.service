@@ -1,0 +1,6 @@
+[Unit]
+Description=Cohort Hub daily backup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cohort-backup
