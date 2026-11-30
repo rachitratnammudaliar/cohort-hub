@@ -1,0 +1,8 @@
+[Unit]
+Description=Cohort Hub auto-deploy check
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cohort-deploy
