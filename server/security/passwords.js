@@ -7,21 +7,18 @@ const MAXMEM = 128 * PARAMS.N * PARAMS.r * 2;
 const scrypt = (pw, salt, o) => new Promise((res, rej) =>
   crypto.scrypt(pw, salt, o.keylen, { N: o.N, r: o.r, p: o.p, maxmem: MAXMEM }, (e, k) => (e ? rej(e) : res(k))));
 
-const COMMON = new Set(['password', 'password1', 'password123', 'qwertyuiop', 'qwerty123456', '123456789012',
+const COMMON = new Set(['123456', '1234567', '12345678', '123456789', '1234567890', '111111', '000000', '654321', 'abc123', 'qwerty', 'qwerty1', 'qwerty123', 'password', 'passw0rd', 'admin', 'admin123', 'letmein', 'welcome', 'iloveyou', 'monkey', 'dragon', 'football', 'cohorthub', 'pse-6', 'pse6','password', 'password1', 'password123', 'qwertyuiop', 'qwerty123456', '123456789012',
   'iloveyou1234', 'letmein12345', 'administrator', 'welcome12345', 'cohorthub123', 'kaunokolegija', 'password1!', 'password@1', 'qwerty@123', 'admin@123', 'welcome@1', 'p@ssw0rd', 'p@ssword1']);
 
-/** Rules (like Instagram): 8 to 128 characters with an upper-case letter, a lower-case letter, a number and a special character; not a common password; not the e-mail address. */
+/** Rules kept deliberately light: 6 to 128 characters, not one of the most common passwords, not the e-mail address.
+ *  No upper-case, number or special-character rules. Wrong-password lockout does the real protecting. */
 function checkPasswordPolicy(password, email = '') {
   const errors = [];
   if (typeof password !== 'string') return ['Password is required'];
-  if (password.length < 8) errors.push('Use at least 8 characters');
-  if (!/[A-Z]/.test(password)) errors.push('Add an upper-case letter');
-  if (!/[a-z]/.test(password)) errors.push('Add a lower-case letter');
-  if (!/[0-9]/.test(password)) errors.push('Add a number');
-  if (!/[^A-Za-z0-9]/.test(password)) errors.push('Add a special character, for example ! or @');
+  if (password.length < 6) errors.push('Use at least 6 characters');
   if (password.length > 128) errors.push('Use at most 128 characters');
   const low = password.toLowerCase();
-  if (COMMON.has(low)) errors.push('This password is too common');
+  if (COMMON.has(low)) errors.push('This password is too common, pick another one');
   if (email && (low === String(email).toLowerCase() || low.includes(String(email).split('@')[0].toLowerCase()) && email.split('@')[0].length >= 4)) errors.push('Do not use your e-mail address in the password');
   if (/^(.)\1+$/.test(password)) errors.push('Do not repeat one character');
   return errors;
