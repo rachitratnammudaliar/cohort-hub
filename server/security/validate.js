@@ -14,6 +14,7 @@ const rules = {
   date: (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().startsWith(v),
   time: (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v),
   enum: (v, s) => s.values.includes(v),
+  enumList: (v, s) => Array.isArray(v) && v.length <= s.values.length && v.every((x) => s.values.includes(x)) && new Set(v).size === v.length,
   password: (v) => typeof v === 'string' && v.length >= 1 && v.length <= 128,   // length rules are in passwords.js
 };
 

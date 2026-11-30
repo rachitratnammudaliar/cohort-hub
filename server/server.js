@@ -53,6 +53,7 @@ function createServer(opts = {}) {
     adminHash: opts.adminHash === undefined ? process.env.ADMIN_PASSWORD_HASH : opts.adminHash,
     sessions: opts.sessions || createSessionStore({ idleMs: 30 * 60 * 1000, absoluteMs: 12 * 60 * 60 * 1000, maxPerUser: 3 }),
     loginLimiter: opts.loginLimiter || createLimiter({ windowMs: 60_000, max: 10 }),
+    signupLimiter: opts.signupLimiter || createLimiter({ windowMs: 3_600_000, max: 5 }),
     lockout: opts.lockout || createLockout({ maxFails: 5 }),
     clock: opts.clock,
   });

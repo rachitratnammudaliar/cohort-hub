@@ -7,7 +7,7 @@ const { slotOf } = tt;
 const { validate } = require('./security/validate');
 const { readJson } = require('./security/body');
 const { checkCsrf } = require('./security/csrf');
-const { verifyPassword } = require('./security/passwords');
+const { verifyPassword, hashPassword, checkPasswordPolicy } = require('./security/passwords');
 const { parseCookies, sessionCookie, clearCookie, COOKIE } = require('./security/sessions');
 
 const TZ = 'Europe/Vilnius';
@@ -18,7 +18,7 @@ class HttpError extends Error {
   constructor(status, message, details) { super(message); this.status = status; this.details = details; }
 }
 
-function createApi({ store, template, adminHash, sessions, audit, loginLimiter, lockout, isAllowedOrigin, clock = Date.now }) {
+function createApi({ store, template, adminHash, sessions, audit, loginLimiter, signupLimiter, lockout, isAllowedOrigin, clock = Date.now }) {
   const courseNames = [...new Set(template.template.map((t) => t.course))];
   const templateIds = template.template.map((t) => t.id);
   const lessons = template.template.map((t) => ({ id: t.id, course: t.course, lecturer: t.lecturer, day: t.day, ...slotOf(t), room: t.room }));
@@ -38,11 +38,26 @@ function createApi({ store, template, adminHash, sessions, audit, loginLimiter, 
     if (!r.ok) throw new HttpError(400, 'Check the form', r.errors);
     return r.value;
   };
-  const adminOnly = (req) => {
-    const token = parseCookies(req.headers.cookie)[COOKIE];
-    const s = sessions.get(token, clock());
-    if (!s || s.role !== 'admin') throw new HttpError(401, 'Sign in required');
+  const adminOnly = (req, ip) => {
+    const s = sessions.get(parseCookies(req.headers.cookie)[COOKIE], clock());
+    if (!s) throw new HttpError(401, 'Sign in required');
+    if (s.role !== 'admin') { audit.record('access.denied', { actor: `user:${String(s.userId).slice(1)}`, ip, detail: { path: req.url.split('?')[0].slice(0, 80), needs: 'admin' } }); throw new HttpError(403, 'Not allowed for your account'); }
     return s;
+  };
+  // ----- who is asking: admin, an approved student or lecturer, or nobody -----
+  const whoIs = (req) => {
+    const s = sessions.get(parseCookies(req.headers.cookie)[COOKIE], clock());
+    if (!s) return null;
+    if (s.role === 'admin') return { role: 'admin', id: 'admin', actor: 'admin' };
+    const u = /^u(\d{1,9})$/.test(String(s.userId)) ? store.userById(Number(String(s.userId).slice(1))) : null;
+    if (!u || u.status !== 'active' || u.role !== s.role) return null;     // disabled or removed accounts lose access at once
+    return { role: u.role, id: u.id, name: u.name, courses: u.courses, actor: `user:${u.id}` };
+  };
+  const require_ = (req, role, ip) => {
+    const w = whoIs(req);
+    if (!w) throw new HttpError(401, 'Sign in required');
+    if (w.role !== role) { audit.record('access.denied', { actor: w.actor, ip, detail: { path: req.url.split('?')[0].slice(0, 80), needs: role } }); throw new HttpError(403, 'Not allowed for your account'); }
+    return w;
   };
   const csrf = (req) => {
     const c = checkCsrf(req, { includes: (o) => isAllowedOrigin(o) });
@@ -105,9 +120,103 @@ function createApi({ store, template, adminHash, sessions, audit, loginLimiter, 
       return ok({ admin: false }, { headers: { 'Set-Cookie': clearCookie() } });
     }
 
+
+    // ---------- accounts: request, sign in, sign out, me ----------
+    if (p === '/api/account/request' && m === 'POST') {
+      csrf(req);
+      const rl = signupLimiter.check(ip);
+      if (!rl.allowed) throw Object.assign(new HttpError(429, 'Too many requests. Try again later.'), { retryAfter: rl.retryAfter });
+      const v = must({
+        name: { type: 'string', min: 2, max: 60 },
+        email: { type: 'email' },
+        password: { type: 'password' },
+        role: { type: 'enum', values: ['student', 'lecturer'] },
+      }, await readJson(req, { maxBytes: 4096 }));
+      const problems = checkPasswordPolicy(v.password, v.email);
+      if (problems.length) throw new HttpError(400, 'Check the form', problems);
+      if (store.countPending() >= 100) throw new HttpError(429, 'Too many waiting requests. Ask the class rep.');
+      const id = store.createUser({ email: v.email, name: v.name, role: v.role, hash: await hashPassword(v.password) });
+      audit.record(id ? 'account.request' : 'account.request.duplicate', { actor: id ? `user:${id}` : null, ip, detail: { role: v.role } });
+      return ok({ ok: true });   // the same answer whether or not the address was already registered
+    }
+    if (p === '/api/login' && m === 'POST') {
+      csrf(req);
+      const rl = loginLimiter.check(ip);
+      if (!rl.allowed) throw Object.assign(new HttpError(429, 'Too many attempts'), { retryAfter: rl.retryAfter });
+      const v = must({ email: { type: 'email' }, password: { type: 'password' } }, await readJson(req, { maxBytes: 2048 }));
+      const keys = [`ip:${ip}`, `acct:${v.email}`];
+      const wait = Math.max(...keys.map((k) => lockout.isLocked(k)));
+      if (wait) { audit.record('login.locked', { ip }); throw Object.assign(new HttpError(429, 'Too many wrong passwords. Try again later.'), { retryAfter: wait }); }
+      const u = store.userByEmail(v.email);
+      const good = await verifyPassword(v.password, u && u.hash);
+      if (!good) { keys.forEach((k) => lockout.fail(k)); audit.record('login.failed', { ip }); throw new HttpError(401, 'Wrong e-mail or password'); }
+      if (u.status === 'pending') { audit.record('login.pending', { actor: `user:${u.id}`, ip }); throw new HttpError(403, 'Your request is waiting for approval'); }
+      if (u.status !== 'active') { audit.record('login.denied', { actor: `user:${u.id}`, ip, detail: { status: u.status } }); throw new HttpError(403, 'Access denied'); }
+      keys.forEach((k) => lockout.success(k));
+      const token = sessions.create(`u${u.id}`, u.role, clock());
+      audit.record('login.ok', { actor: `user:${u.id}`, ip });
+      return ok({ role: u.role, name: u.name }, { headers: { 'Set-Cookie': sessionCookie(token) } });
+    }
+    if (p === '/api/logout' && m === 'POST') {
+      csrf(req);
+      const w = whoIs(req);
+      sessions.destroy(parseCookies(req.headers.cookie)[COOKIE]);
+      if (w) audit.record('logout', { actor: w.actor, ip });
+      return ok({ ok: true }, { headers: { 'Set-Cookie': clearCookie() } });
+    }
+    if (p === '/api/me' && m === 'GET') {
+      const w = whoIs(req);
+      if (!w) return ok({ role: null });
+      return ok({ role: w.role, name: w.name || null, courses: w.courses || [], done: w.role === 'student' ? store.listDone(w.id) : [] });
+    }
+    if (p === '/api/me/done' && m === 'POST') {
+      csrf(req);
+      const w = require_(req, 'student', ip);
+      const v = must({ assignmentId: { type: 'int', min: 1 }, done: { type: 'bool' } }, await readJson(req, { maxBytes: 512 }));
+      if (!store.getAssignment(v.assignmentId)) throw new HttpError(404, 'Not found');
+      store.setDone(w.id, v.assignmentId, v.done);
+      return ok({ ok: true });
+    }
+
+    // ---------- lecturer: only their own courses (FR3.1, FR4.1) ----------
+    if (p.startsWith('/api/lecturer/')) {
+      const w = require_(req, 'lecturer', ip);
+      const ownCourse = (c) => { if (!w.courses.includes(c)) { audit.record('access.denied', { actor: w.actor, ip, detail: { course: c, needs: 'own course' } }); throw new HttpError(403, 'That is not one of your courses'); } };
+      if (p === '/api/lecturer/mine' && m === 'GET') {
+        return ok({ name: w.name, courses: w.courses, assignments: store.listAssignments().filter((a) => w.courses.includes(a.course)), announcements: store.listAnnouncements(50).filter((a) => a.course && w.courses.includes(a.course)) });
+      }
+      if (p === '/api/lecturer/assignments' && m === 'POST') {
+        csrf(req);
+        const v = must({ course: { type: 'enum', values: courseNames }, title: { type: 'string', min: 1, max: 80 }, due: { type: 'date' }, note: { type: 'string', max: 200, required: false } }, await readJson(req));
+        ownCourse(v.course);
+        const id = store.addAssignment({ ...v, createdBy: w.id });
+        audit.record('assignment.add', { actor: w.actor, ip, detail: { id, course: v.course, title: v.title, due: v.due } });
+        return ok({ id });
+      }
+      if (p === '/api/lecturer/announcements' && m === 'POST') {
+        csrf(req);
+        const v = must({ course: { type: 'enum', values: courseNames }, title: { type: 'string', min: 1, max: 80 }, body: { type: 'string', min: 1, max: 500 } }, await readJson(req));
+        ownCourse(v.course);
+        const id = store.addAnnouncement({ ...v, author: w.name });
+        audit.record('announcement.add', { actor: w.actor, ip, detail: { id, course: v.course, title: v.title } });
+        return ok({ id });
+      }
+      const lm = /^\/api\/lecturer\/(assignments|announcements)\/(\d+)$/.exec(p);
+      if (lm && m === 'DELETE') {
+        csrf(req);
+        if (!ID.test(lm[2])) throw new HttpError(400, 'Invalid id');
+        const row = lm[1] === 'assignments' ? store.getAssignment(Number(lm[2])) : store.getAnnouncement(Number(lm[2]));
+        if (!row) throw new HttpError(404, 'Not found');
+        ownCourse(row.course);                      // 403 if it belongs to someone else's course (or has no course)
+        (lm[1] === 'assignments' ? store.deleteAssignment : store.deleteAnnouncement)(row.id);
+        audit.record(`${lm[1]}.delete`, { actor: w.actor, ip, detail: { id: row.id } });
+        return ok({ ok: true });
+      }
+    }
+
     // ---------- admin: changes ----------
     if (p.startsWith('/api/admin/')) {
-      adminOnly(req);
+      adminOnly(req, ip);
 
       if (p === '/api/admin/changes' && m === 'GET') {
         const { date } = nowParts();
@@ -117,6 +226,38 @@ function createApi({ store, template, adminHash, sessions, audit, loginLimiter, 
           announcements: store.listAnnouncements(20),
           audit: audit.entries().slice(-15).reverse().map((e) => ({ time: e.time, event: e.event })),
         });
+      }
+
+
+      if (p === '/api/admin/users' && m === 'GET') return ok({ users: store.listUsers() });
+      const um = /^\/api\/admin\/users\/(\d+)(?:\/(approve|reject|disable))?$/.exec(p);
+      if (um) {
+        const uid = Number(um[1]);
+        if (m === 'POST' && um[2]) {
+          csrf(req);
+          const target = store.userById(uid);
+          if (!target) throw new HttpError(404, 'Not found');
+          if (um[2] === 'approve') {
+            const v = must({ courses: { type: 'enumList', values: courseNames, required: false } }, await readJson(req));
+            const courses = v.courses || [];
+            if (target.role === 'lecturer' && !courses.length) throw new HttpError(400, 'Check the form', ['Choose at least one course for a lecturer']);
+            store.setUserStatus(uid, 'active', target.role === 'lecturer' ? courses : []);
+            audit.record('account.approve', { ...ctx, detail: { id: uid, role: target.role, courses } });
+          } else {
+            await readJson(req, { maxBytes: 64 });
+            store.setUserStatus(uid, um[2] === 'reject' ? 'rejected' : 'disabled');
+            sessions.destroyAllFor(`u${uid}`);
+            audit.record(`account.${um[2]}`, { ...ctx, detail: { id: uid } });
+          }
+          return ok({ ok: true });
+        }
+        if (m === 'DELETE' && !um[2]) {
+          csrf(req);
+          if (!store.deleteUser(uid)) throw new HttpError(404, 'Not found');
+          sessions.destroyAllFor(`u${uid}`);
+          audit.record('account.delete', { ...ctx, detail: { id: uid } });
+          return ok({ ok: true });
+        }
       }
 
       if (p === '/api/admin/exceptions' && m === 'POST') {
