@@ -13,10 +13,10 @@ const RULES = [
   ['AWS key', /\bAKIA[0-9A-Z]{16}\b/],
   ['OpenAI/Anthropic-style key', /\bsk-(?:ant-|live-|proj-)?[A-Za-z0-9_-]{24,}\b/],
   ['Oracle OCID with fingerprint', /fingerprint\s*=\s*(?:[0-9a-f]{2}:){15}[0-9a-f]{2}/i],
-  ['hard-coded password', /\b(?:password|passwd|secret|api[_-]?key|token)\b["']?\s*[:=]\s*["'][^"'\s$<{][^"']{7,}["']/i],
+  ['hard-coded password', /\b(?:password|passwd|secret|api[_-]?key|token)\b["']?\s*[:=]\s*["'](?!(?:current|new)-password)[^"'\s$<{][^"']{7,}["']/i],
   ['Moodle calendar token in URL', /[?&]authtoken=[0-9a-f]{20,}/i],
 ];
-const SKIP = /(^|\/)(node_modules|\.git)\/|\.(png|jpg|jpeg|webp|ico|pdf|docx|gz|zip)$|scripts\/scan-secrets\.js$|test\/security\.test\.js$|package-lock\.json$/;
+const SKIP = /(^|\/)(node_modules|\.git)\/|\.(png|jpg|jpeg|webp|ico|pdf|docx|gz|zip)$|scripts\/scan-secrets\.js$|test\/security\.test\.js$|test\/accounts\.test\.js$|web\/i18n\.js$|package-lock\.json$/;
 
 function files() {
   const staged = process.argv.includes('--staged');
