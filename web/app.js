@@ -125,8 +125,10 @@
     add(grid, tap(tile('S left blue', [el('small', null, t('dueSoonTile')), dues]), openDue));
 
     // bottom row: private, group, light/dark, sign in, RM
-    add(grid, tile('V ti', [el('p', 'big', t('privateT')), el('small', null, t('privateS'))]));
-    add(grid, tile('T dark', [el('p', 'big', 'PSe-6'), el('small', null, t('group'))]));
+    var three = el('div', 'three'); add(three, el('i', 'l'), el('i', 'tb'), el('i', 'p'));
+    add(grid, tile('V ti', [el('p', 'big', t('privateT')), three, el('small', null, t('privateS'))]));
+    var tok = el('div', 'tok'); ['#0a84ff', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158', '#f5f5f7'].forEach(function (c) { var i = el('i'); i.style.setProperty('--c', c); add(tok, i); });
+    add(grid, tile('T dark', [el('p', 'big', 'PSe-6'), tok, el('small', null, t('group'))]));
     add(grid, tile('L', [add(el('div', 'lm'), el('i'), el('i')), el('small', null, t('lightDark'))]));
     var me = state.me, signed = !!me.role;
     add(grid, tap(tile('K blue', [el('p', 'big', signed ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')), el('small', null, signed ? t('account') : t('admin'))]), function () { if (state.me.role) openAccount(); else openLogin(); }));
@@ -135,9 +137,10 @@
     var s1 = el('section'); s1.id = 's1'; add(s1, grid);
     // showcase and call to action (the lively part of the design)
     var s2 = el('section'); s2.id = 's2';
-    var site = el('div', 'site'); add(site, el('h4', null, 'PSe-6 · ' + t('today')));
-    items.slice(0, 3).forEach(function (x) { add(site, rowOf(x)); });
-    if (!items.length) add(site, el('p', 'empty', t('noClasses')));
+    var site = el('div', 'site'), left = el('div', 'sitel'); add(left, el('h4', null, 'PSe-6 · ' + t('today')));
+    items.slice(0, 3).forEach(function (x) { add(left, rowOf(x)); });
+    if (!items.length) add(left, el('p', 'empty', t('noClasses')));
+    add(site, left, el('div', 'blob'));
     var lap = add(el('div', 'lap'), site), ph = el('div', 'ph', t('phone', { n: String(live.length) }));
     var show = add(el('div', 'show'), el('h2', null, t('showH')), el('p', null, t('showP')), add(el('div', 'rig'), lap, ph)); show.setAttribute('data-r', ''); add(s2, show);
     var s3 = el('section'); s3.id = 's3';
