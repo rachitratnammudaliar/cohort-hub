@@ -8,6 +8,7 @@ const { validate } = require('./security/validate');
 const { readJson } = require('./security/body');
 const { checkCsrf } = require('./security/csrf');
 const { verifyPassword, hashPassword, checkPasswordPolicy } = require('./security/passwords');
+const { buildDemo } = require('./demo');
 const { parseCookies, sessionCookie, clearCookie, COOKIE } = require('./security/sessions');
 
 const TZ = 'Europe/Vilnius';
@@ -49,6 +50,7 @@ function createApi({ store, template, adminHash, sessions, audit, loginLimiter, 
     const s = sessions.get(parseCookies(req.headers.cookie)[COOKIE], clock());
     if (!s) return null;
     if (s.role === 'admin') return { role: 'admin', id: 'admin', actor: 'admin' };
+    if (s.role === 'demo') return { role: 'demo', id: 'demo', name: 'Test mode', actor: 'demo' };
     const u = /^u(\d{1,9})$/.test(String(s.userId)) ? store.userById(Number(String(s.userId).slice(1))) : null;
     if (!u || u.status !== 'active' || u.role !== s.role) return null;     // disabled or removed accounts lose access at once
     return { role: u.role, id: u.id, name: u.name, courses: u.courses, actor: `user:${u.id}` };
@@ -69,28 +71,41 @@ function createApi({ store, template, adminHash, sessions, audit, loginLimiter, 
     const m = req.method;
     const ctx = { actor: 'admin', ip };
 
-    // ---------- reads: any signed-in, approved account ----------
+    // ---------- reads: any signed-in, approved account (test mode gets made-up sample data) ----------
     if (m === 'GET' && (p === '/api/overview' || p === '/api/day' || p === '/api/week' || p === '/api/lessons')) {
-      if (!whoIs(req)) throw new HttpError(401, 'Sign in required');
+      const w = whoIs(req);
+      if (!w) throw new HttpError(401, 'Sign in required');
+      const demo = w.role === 'demo' ? buildDemo(template, nowParts().date, tt) : null;
+      const d = demo ? demo.data : data();
+      if (p === '/api/overview') {
+        const { date, time } = nowParts();
+        const items = tt.resolveDay(d, date);
+        const current = items.find((o) => o.status !== 'cancelled' && o.start <= time && time < o.end);
+        const focus = current ? { kind: 'now', item: current } : (() => { const n = tt.nextUp(d, date, time); return n ? { kind: 'next', item: n } : null; })();
+        return ok({
+          now: { date, time, ms: clock(), tz: TZ },
+          today: items,
+          focus,
+          assignments: (demo ? demo.assignments : store.listAssignments()).filter((a) => a.due >= date).slice(0, 30),
+          announcements: demo ? demo.announcements : store.listAnnouncements(5),
+          updated: demo ? demo.updated : store.updatedAt(),
+        }, { cache: true });
+      }
+      if (p === '/api/day') return ok({ date: dateParam(url), items: tt.resolveDay(d, dateParam(url)) }, { cache: true });
+      if (p === '/api/week') return ok(tt.resolveWeek(d, dateParam(url)), { cache: true });
+      return ok(demo ? { lessons: demo.lessons, courses: demo.courses } : { lessons, courses: courseNames }, { cache: true });
     }
-    if (m === 'GET' && p === '/api/overview') {
-      const { date, time } = nowParts();
-      const d = data();
-      const items = tt.resolveDay(d, date);
-      const current = items.find((o) => o.status !== 'cancelled' && o.start <= time && time < o.end);
-      const focus = current ? { kind: 'now', item: current } : (() => { const n = tt.nextUp(d, date, time); return n ? { kind: 'next', item: n } : null; })();
-      return ok({
-        now: { date, time, ms: clock(), tz: TZ },
-        today: items,
-        focus,
-        assignments: store.listAssignments().filter((a) => a.due >= date).slice(0, 30),
-        announcements: store.listAnnouncements(5),
-        updated: store.updatedAt(),
-      }, { cache: true });
+
+    // ---------- test mode: 30 minutes of sample data, no sign-in, nothing real ----------
+    if (p === '/api/demo/start' && m === 'POST') {
+      csrf(req);
+      const rl = loginLimiter.check(ip);
+      if (!rl.allowed) throw Object.assign(new HttpError(429, 'Too many attempts'), { retryAfter: rl.retryAfter });
+      await readJson(req, { maxBytes: 64 });
+      const token = sessions.create('demo', 'demo', clock(), 30 * 60 * 1000);
+      audit.record('demo.start', { actor: 'demo', ip });
+      return ok({ role: 'demo', minutes: 30 }, { headers: { 'Set-Cookie': sessionCookie(token, 30 * 60) } });
     }
-    if (m === 'GET' && p === '/api/day') return ok({ date: dateParam(url), items: tt.resolveDay(data(), dateParam(url)) }, { cache: true });
-    if (m === 'GET' && p === '/api/week') return ok(tt.resolveWeek(data(), dateParam(url)), { cache: true });
-    if (m === 'GET' && p === '/api/lessons') return ok({ lessons, courses: courseNames }, { cache: true });
 
     // ---------- admin sign-in ----------
     if (p === '/api/admin/session' && m === 'GET') {

@@ -10,11 +10,11 @@ function createSessionStore({ idleMs = 30 * 60 * 1000, absoluteMs = 12 * 60 * 60
   const byHash = new Map(); // tokenHash -> { userId, role, createdAt, lastSeen }
   return {
     /** Call after a successful sign-in. A new token is always issued (stops session fixation). */
-    create(userId, role, now = Date.now()) {
+    create(userId, role, now = Date.now(), maxAgeMs) {
       const token = crypto.randomBytes(32).toString('base64url');
       const mine = [...byHash.entries()].filter(([, s]) => s.userId === userId).sort((a, b) => a[1].lastSeen - b[1].lastSeen);
       while (mine.length >= maxPerUser) byHash.delete(mine.shift()[0]); // oldest session out
-      byHash.set(sha(token), { userId, role, createdAt: now, lastSeen: now });
+      byHash.set(sha(token), { userId, role, createdAt: now, lastSeen: now, absMs: maxAgeMs || absoluteMs });
       return token;
     },
     get(token, now = Date.now()) {
@@ -22,7 +22,7 @@ function createSessionStore({ idleMs = 30 * 60 * 1000, absoluteMs = 12 * 60 * 60
       const h = sha(token);
       const s = byHash.get(h);
       if (!s) return null;
-      if (now - s.lastSeen > idleMs || now - s.createdAt > absoluteMs) { byHash.delete(h); return null; }
+      if (now - s.lastSeen > idleMs || now - s.createdAt > s.absMs) { byHash.delete(h); return null; }
       s.lastSeen = now;
       return { userId: s.userId, role: s.role };
     },
