@@ -34,7 +34,7 @@
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
   // ----- tile helpers -----
-  function tile(cls, kids, tag) { var n = el(tag || 'div', 't ' + cls); if (!state.revealed) n.setAttribute('data-r', ''); kids.forEach(function (k) { add(n, k); }); return n; }
+  function tile(cls, kids, tag) { var n = el(tag || 'div', 't ' + cls); n.setAttribute('data-r', ''); kids.forEach(function (k) { add(n, k); }); return n; }
   function rowOf(o) {
     var r = el('div', 'row' + (o.status === 'cancelled' ? ' is-cancelled' : '') + (o.status === 'changed' ? ' is-changed' : ''));
     var end = o.status === 'cancelled' ? t('cancelled') : (o.room || (o.online ? t('online') : '–'));
@@ -58,30 +58,37 @@
     var due = d.assignments.filter(function (a) { return !isDone(a.id); }), an = d.announcements[0];
     var grid = el('div', 'bento');
     // The page only shows what has something to say: empty tiles are left out and the grid closes the gaps.
-    var small = [], wide = [];
+    var small = [], panels = [], upd = d.updated ? vilnius(Date.parse(d.updated)).time : now.time;
 
     small.push(tap(tile('A', [el('p', 'num', String(Number(today.slice(8)))), el('small', null, cap(fmt(today, { weekday: 'long' })) + ' · ' + fmt(today, { month: 'long' }))]), function () { openWeek(); }));
-
     var b = null;
     if (f && f.kind === 'now') b = [el('p', 'big', span(mins(f.item.end) - mins(now.time))), el('small', null, cap(t('endsIn', { t: '' }).trim()))];
     else if (f && f.item.date === today) b = [el('p', 'big', span(mins(f.item.start) - mins(now.time))), el('small', null, cap(t('startsIn', { t: '' }).trim()))];
     else if (f) b = [el('p', 'big', dayNo(f.item.date) - dayNo(today) === 1 ? cap(t('tomorrow')) : cap(fmt(f.item.date, { weekday: 'short' }))), el('small', null, t('next'))];
     if (b) small.push(tile('dark', b));
-
     if (live.length) small.push(tap(tile('', [el('p', 'num', String(live.length)), el('small', null, t('classesToday'))]), openToday));
-    if (due.length) small.push(tap(tile('scene', [el('p', 'big clip', due[0].title), el('small', null, due[0].course + ' · ' + dueLabel(due[0], today))]), openDue));
+    if (due.length) small.push(tap(tile('scene', [el('p', 'big clip', due[0].title), el('small', null, dueLabel(due[0], today))]), openDue));
     if (changed.length) small.push(tap(tile('warn', [el('p', 'num', String(changed.length)), el('small', null, t('roomChanges'))]), openToday));
+    small.push(tile('', [el('p', 'num', upd), el('small', null, t('updatedShort', { d: '' }).trim())]));   // dropped first when the row is full
+
+    var ann = an ? tap(tile('gr w2', [el('small', null, t('latest')), el('p', 'big clip', an.title), el('small', 'clip', an.body)]), openNews) : null;
+    // the top strip is 7 columns wide: keep the most useful tiles and let the last one use any space left over
+    var room = 7 - (ann ? 2 : 0);
+    while (small.length > room) small.pop();
+    if (small.length % 2 === 1) small[small.length - 1].classList.add('mspan');   // phone: no lonely half-row
+    var strip = el('div', 'strip'), body = el('div', 'body');
+    small.forEach(function (n) { add(strip, n); }); if (ann) add(strip, ann);
+    add(grid, strip, body);
 
     if (rest.length) {
       var rows = el('div', 'rows'); rest.forEach(function (o) { add(rows, rowOf(o)); });
-      wide.push(tap(tile('w2 left', [el('small', null, t('later')), rows]), openToday));
+      panels.push(tap(tile('w2 left', [el('small', null, t('later')), rows]), openToday));
     }
     if (due.length) {
       var dues = el('div', 'rows dues');
       due.slice(0, 4).forEach(function (x) { add(dues, add(el('div', 'row' + (dayNo(x.due) - dayNo(today) <= 1 ? ' soon' : '')), el('span', null, x.title + ' · ' + x.course), el('em', null, dueLabel(x, today)))); });
-      wide.push(tap(tile('w2 left', [el('small', null, t('dueSoonTile')), dues]), openDue));
+      panels.push(tap(tile('w2 left blue', [el('small', null, t('dueSoonTile')), dues]), openDue));
     }
-    if (an) wide.push(tap(tile('w2 gr', [el('small', null, t('latest')), el('p', 'big clip', an.title), el('small', 'clip', an.body)]), openNews));
 
     // hero: the lesson to go to
     var hero;
@@ -97,18 +104,27 @@
       hero = [el('p', 'kick', kick), el('p', 'time', o.start + '–' + o.end), el('p', 'course', o.course), o.lecturer ? el('p', 'lect', o.lecturer) : null, statusTag(o), chip];
       if (o.online && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(o.online)) { var a = el('a', 'link', t('online')); a.href = o.online; a.target = '_blank'; a.rel = 'noopener noreferrer'; hero.splice(5, 0, a); }
     }
-    // the hero is as tall as the tiles beside it
-    if (small.length % 2 === 1 && small.length > 1) small[small.length - 1].classList.add('w2');
-    if (wide.length >= 3 && wide.length % 2 === 1) wide[wide.length - 1].classList.replace('w2', 'w4');
-    var sideRows = Math.ceil(small.length / 2) + wide.length;
-    add(grid, tile('hero rows' + Math.min(3, Math.max(2, sideRows)), hero));
-    small.concat(wide).forEach(function (n) { add(grid, n); });
+    var cols = 7 - 2 * panels.length;
+    var heroTile = tile('hero c' + cols, hero);
+    if (panels.length === 2) { add(body, panels[0]); add(body, heroTile); add(body, panels[1]); }
+    else { add(body, heroTile); panels.forEach(function (p) { add(body, p); }); }
+
+    var s1 = el('section'); s1.id = 's1'; add(s1, grid);
+    // showcase and call to action (the lively part of the design)
+    var s2 = el('section'); s2.id = 's2';
+    var site = el('div', 'site'); add(site, el('h4', null, 'PSe-6 · ' + t('today')));
+    items.slice(0, 3).forEach(function (x) { add(site, rowOf(x)); });
+    if (!items.length) add(site, el('p', 'empty', t('noClasses')));
+    var lap = add(el('div', 'lap'), site), ph = el('div', 'ph', t('phone', { n: String(live.length) }));
+    var show = add(el('div', 'show'), el('h2', null, t('showH')), el('p', null, t('showP')), add(el('div', 'rig'), lap, ph)); show.setAttribute('data-r', ''); add(s2, show);
+    var s3 = el('section'); s3.id = 's3';
+    var cta = el('a', 'cta2', t('ctaBtn')); cta.href = 'https://rachitratnammudaliar.github.io'; cta.target = '_blank'; cta.rel = 'noopener noreferrer';
+    var show3 = add(el('div', 'show slim'), el('h2', null, t('ctaH')), el('p', null, t('ctaP')), cta); show3.setAttribute('data-r', ''); add(s3, show3);
 
     var foot = el('footer', 'credits');
-    var upd = d.updated ? vilnius(Date.parse(d.updated)).time : now.time;
     var by = el('a', null, t('studentLine')); by.href = 'https://rachitratnammudaliar.github.io'; by.target = '_blank'; by.rel = 'noopener noreferrer';
-    add(foot, el('p', 'credits-name', t('projectName')), el('p', null, t('projectLine')), el('p', null, t('lecturerLine') + ' · ' + t('schoolLine')), by, el('p', 'upd', t('updatedShort', { d: upd })));
-    return [grid, foot];
+    add(foot, el('p', 'credits-name', t('projectName')), el('p', null, t('projectLine')), el('p', null, t('lecturerLine') + ' · ' + t('schoolLine')), by);
+    return [s1, s2, s3, foot];
   }
   function dueLabel(a, today) { var n = dayNo(a.due) - dayNo(today); return n === 0 ? t('dueToday') : n === 1 ? t('dueTomorrow') : t('dueIn', { n: n }); }
 
@@ -297,17 +313,32 @@
     render();
   }
 
+  // ----- progress bar, section pill, reveal on scroll -----
+  var prog = document.getElementById('prog'), pill = document.getElementById('pill'), lastN = 0, ticking = false;
+  function onScroll() {
+    var h = document.documentElement, sc = h.scrollTop / ((h.scrollHeight - innerHeight) || 1);
+    prog.style.transform = 'scaleX(' + Math.min(Math.max(sc, 0), 1) + ')';
+    var secs = [].slice.call(root.querySelectorAll('section')), cur = 1, mid = innerHeight * 0.45;
+    secs.forEach(function (x, i) { if (x.getBoundingClientRect().top < mid) cur = i + 1; });
+    if (secs.length && cur !== lastN) { pill.textContent = cur + '/' + secs.length; pill.classList.add('pop'); setTimeout(function () { pill.classList.remove('pop'); }, 260); lastN = cur; }
+    ticking = false;
+  }
+  addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  var io = null;
+  function reveal() {
+    var els = [].slice.call(root.querySelectorAll('[data-r]'));
+    els.forEach(function (e, i) { if (e.classList.contains('t')) e.style.setProperty('--d', Math.min(i, 9) * 70 + 'ms'); });
+    if (state.revealed || reduce || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); state.revealed = true; return; }
+    state.revealed = true;
+    io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.12 });
+    els.forEach(function (e) { io.observe(e); });
+  }
+
   function render() {
     bar(); root.textContent = '';
     if (!state.data) { add(root, el('p', 'empty', t('loadError'))); return; }
     build().forEach(function (n) { add(root, n); }); add(root, dlg);
-    if (!state.revealed) {
-      var els = [].slice.call(root.querySelectorAll('[data-r]'));
-      els.forEach(function (e, i) { e.style.setProperty('--d', Math.min(i, 8) * 60 + 'ms'); });
-      state.revealed = true;
-      if (reduce) els.forEach(function (e) { e.classList.add('in'); });
-      else requestAnimationFrame(function () { requestAnimationFrame(function () { els.forEach(function (e) { e.classList.add('in'); }); }); });
-    }
+    reveal(); lastN = 0; onScroll();
   }
 
   function get(path) { return fetch(path, { headers: { Accept: 'application/json' } }).then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); }); }
