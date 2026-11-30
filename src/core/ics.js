@@ -73,12 +73,15 @@ function parseIcs(text, tz = 'Europe/Vilnius') {
   let method = 'PUBLISH';
   let cur = null;
   const events = [];
+  const rejected = []; // events that could not be read; the rest of the file is still used
 
   for (const raw of lines) {
     const line = raw.trimEnd();
     if (line === 'BEGIN:VEVENT') { cur = {}; continue; }
     if (line === 'END:VEVENT') {
-      if (cur && cur.uid && cur.start != null) {
+      if (cur && cur.error) {
+        rejected.push({ uid: cur.uid || null, reason: cur.error });
+      } else if (cur && cur.uid && cur.start != null) {
         events.push({
           uid: cur.uid,
           sequence: cur.sequence || 0,
@@ -102,6 +105,7 @@ function parseIcs(text, tz = 'Europe/Vilnius') {
       if (prop.name === 'METHOD') method = prop.value.toUpperCase();
       continue;
     }
+    try {
     switch (prop.name) {
       case 'UID': cur.uid = prop.value; break;
       case 'SEQUENCE': cur.sequence = parseInt(prop.value, 10) || 0; break;
@@ -116,7 +120,9 @@ function parseIcs(text, tz = 'Europe/Vilnius') {
       // ATTENDEE, ORGANIZER and everything else is deliberately ignored.
       default: break;
     }
+    } catch (err) { cur.error = err.message; }
   }
+  events.rejected = rejected;
   return events;
 }
 
@@ -162,12 +168,15 @@ function meetLink(e) {
  *  - Anything else -> an extra event (e.g. an online consultation).
  * Ids are derived from the invite UID, so importing again never duplicates.
  *
- * @returns {{ exceptions: Array, extras: Array, unmatched: Array }}
+ * A change that contradicts a manual edit is not applied; it is returned in `conflicts`.
+ *
+ * @returns {{ exceptions: Array, extras: Array, unmatched: Array, conflicts: Array }}
  */
 function invitesToChanges(events, data, tz = 'Europe/Vilnius') {
   const exceptions = [];
   const extras = [];
   const unmatched = [];
+  const conflicts = [];
 
   for (const e of latestPerUid(events)) {
     const course = findCourse(e.summary, data.template);
@@ -191,7 +200,7 @@ function invitesToChanges(events, data, tz = 'Europe/Vilnius') {
       }));
 
     if (regular) {
-      exceptions.push({
+      const change = {
         id: `ics:${e.uid}`,
         templateId: regular.t.id,
         date: s.date,
@@ -201,7 +210,15 @@ function invitesToChanges(events, data, tz = 'Europe/Vilnius') {
         online,
         note: cancelled ? 'Cancelled by lecturer' : (online ? 'Online' : 'Changed by lecturer'),
         source: 'invite',
-      });
+      };
+      // A manual edit by the rep is never overwritten: a different import is flagged for review.
+      const manual = (data.exceptions || []).find((x) => x.templateId === regular.t.id
+        && x.date === s.date && (x.source || 'rep') !== 'invite');
+      if (manual && ['action', 'start', 'end', 'online'].some((k) => (manual[k] || null) !== (change[k] || null))) {
+        conflicts.push({ uid: e.uid, templateId: regular.t.id, date: s.date, manual, incoming: change });
+      } else {
+        exceptions.push(change);
+      }
     } else {
       extras.push({
         id: `ics:${e.uid}`,
@@ -213,7 +230,7 @@ function invitesToChanges(events, data, tz = 'Europe/Vilnius') {
       });
     }
   }
-  return { exceptions, extras, unmatched };
+  return { exceptions, extras, unmatched, conflicts };
 }
 
 module.exports = { parseIcs, latestPerUid, invitesToChanges, localParts, findCourse };

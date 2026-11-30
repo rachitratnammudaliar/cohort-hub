@@ -41,7 +41,10 @@ function slotOf(entry) {
  * then one-off extra events. Every change records what it replaced, so the UI
  * can show "was 09:00, now 18:00" instead of silently overwriting.
  *
- * @param {object} data { template: [], exceptions: [], extras: [] }
+ * Each occurrence carries `updated`: when its latest change was saved (the
+ * exception's `at`), else the timetable's `updatedAt`.
+ *
+ * @param {object} data { template: [], exceptions: [], extras: [], updatedAt?: ISO time }
  * @param {string} date 'YYYY-MM-DD'
  */
 function resolveDay(data, date) {
@@ -63,6 +66,7 @@ function resolveDay(data, date) {
       note: null,
       was: null,
       source: 'timetable',
+      updated: data.updatedAt || null,
     };
     const ex = (data.exceptions || []).filter((x) => x.templateId === t.id && x.date === date);
     // Later exceptions win, so a correction can be recorded after the first one.
@@ -80,6 +84,7 @@ function resolveDay(data, date) {
       }
       occ.note = x.note || occ.note;
       occ.source = x.source || 'rep';
+      occ.updated = x.at || occ.updated;
     }
     out.push(occ);
   }
@@ -98,6 +103,7 @@ function resolveDay(data, date) {
       note: x.note || null,
       was: null,
       source: x.source || 'invite',
+      updated: x.at || data.updatedAt || null,
     });
   }
 
