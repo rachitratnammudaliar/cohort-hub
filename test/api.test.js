@@ -189,12 +189,42 @@ test('API: /api/admin/data is for the admin only and holds no password hashes', 
   assert.equal(JSON.stringify(r.json).includes('$scrypt'), false);
 });
 
-test('Pages: /test is served, and shows nothing before the admin signs in', async (t) => {
+test('Pages: /data is served, and shows nothing before the admin signs in', async (t) => {
   const { server } = await boot(); t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
-  const page = await fetch(base + '/test');
+  const page = await fetch(base + '/data');
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.ok(html.includes('/data.js') && html.includes('noindex'));
   assert.equal((await fetch(base + '/data.js')).status, 200);
+});
+
+test('Test mode: 30 minutes of made-up data, no real names, read-only', async (t) => {
+  const { server, call, login } = await boot(); t.after(() => server.close());
+  const start = await call('POST', '/api/demo/start', {});
+  assert.equal(start.status, 200);
+  const demo = { Cookie: start.headers.get('set-cookie').split(';')[0] };
+  assert.match(start.headers.get('set-cookie'), /Max-Age=1800/);
+  const o = (await call('GET', '/api/overview', undefined, demo)).json;
+  const all = JSON.stringify([o, (await call('GET', '/api/week', undefined, demo)).json, (await call('GET', '/api/lessons', undefined, demo)).json]);
+  for (const real of ['Professional English', 'Adomavi', 'PR20', 'Lukšait', 'Mathematics', 'Software Systems']) assert.equal(all.includes(real), false, real);
+  assert.ok(all.includes('Sample course 1'));
+  assert.equal((await call('GET', '/api/me', undefined, demo)).json.role, 'demo');
+  // it cannot reach anything else
+  assert.equal((await call('GET', '/api/admin/data', undefined, demo)).status, 403);
+  assert.equal((await call('POST', '/api/admin/assignments', { course: 'Sample course 1', title: 'x', due: '2026-12-01' }, demo)).status, 403);
+  assert.equal((await call('POST', '/api/me/done', { assignmentId: 1, done: true }, demo)).status, 403);
+  assert.equal((await call('GET', '/api/lecturer/mine', undefined, demo)).status, 403);
+  // real data is untouched and still private
+  assert.equal((await call('GET', '/api/overview', undefined, { Cookie: '' })).status, 401);
+  assert.ok(JSON.stringify((await call('GET', '/api/overview', undefined, await login())).json).includes('Professional English'));
+});
+
+test('Test mode ends after 30 minutes', async (t) => {
+  let now = CLOCK;
+  const { server, call } = await boot({ clock: () => now }); t.after(() => server.close());
+  const start = await call('POST', '/api/demo/start', {});
+  const demo = { Cookie: start.headers.get('set-cookie').split(';')[0] };
+  now += 20 * 60 * 1000; assert.equal((await call('GET', '/api/overview', undefined, demo)).status, 200);
+  now += 31 * 60 * 1000; assert.equal((await call('GET', '/api/overview', undefined, demo)).status, 401);
 });

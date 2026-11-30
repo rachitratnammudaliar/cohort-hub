@@ -143,8 +143,8 @@
     var tok = el('div', 'tok'); ['#0a84ff', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158', '#f5f5f7'].forEach(function (c) { var i = el('i'); i.style.setProperty('--c', c); add(tok, i); });
     add(grid, tile('T dark', [el('p', 'big', 'PSe-6'), tok, el('small', null, t('group'))]));
     add(grid, tap(tile('L', [add(el('div', 'lm'), el('i'), el('i')), el('small', null, t('lightDark'))]), toggleTheme));
-    var me = state.me, signed = !!me.role;
-    add(grid, tap(tile('K blue', [el('p', 'big', signed ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')), el('small', null, signed ? t('account') : t('admin'))]), function () { if (state.me.role) openAccount(); else openLogin(); }));
+    var me = state.me, signed = !!me.role, isDemo = me.role === 'demo';
+    add(grid, tap(tile('K blue', [el('p', 'big', isDemo ? t('exitTest') : signed ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')), el('small', null, isDemo ? t('testMode') : signed ? t('account') : t('admin'))]), function () { if (state.me.role === 'demo') exitDemo(); else if (state.me.role) openAccount(); else openLogin(); }));
     var o2 = tile('O', [el('p', 'big', 'RM'), el('small', null, t('madeBy'))], 'a'); o2.href = 'https://rachitratnammudaliar.github.io'; o2.target = '_blank'; o2.rel = 'noopener noreferrer'; add(grid, o2);
 
     var s1 = el('section'); s1.id = 's1'; add(s1, grid);
@@ -341,11 +341,11 @@
   function bar() {
     var b = document.getElementById('bar'); b.textContent = '';
     var left = el('div', 'bar-l'), right = el('div', 'bar-r');
-    add(left, el('span', 'brand', 'Cohort Hub'), el('span', 'grp', 'PSe-6'));
+    add(left, el('span', 'brand', 'Cohort Hub'), el('span', 'grp', state.me.role === 'demo' ? t('testMode') : 'PSe-6'));
     var p = el('div', 'langpill'); p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Language / Kalba');
     I.langs.forEach(function (c) { var k = el('button', c === lang ? 'is-on' : '', c.toUpperCase()); k.type = 'button'; k.lang = c; k.setAttribute('aria-pressed', c === lang ? 'true' : 'false'); k.addEventListener('click', function () { setLang(c); }); add(p, k); });
     var w = el('button', 'barbtn', t('weekShort')); w.type = 'button'; w.addEventListener('click', function () { openWeek(); });
-    var me = state.me, s = el('button', 'barbtn main', me.role ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')); s.type = 'button'; s.addEventListener('click', function () { if (state.me.role) openAccount(); else openLogin(); });
+    var me = state.me, demo = me.role === 'demo', s = el('button', 'barbtn main', demo ? t('exitTest') : me.role ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')); s.type = 'button'; s.addEventListener('click', function () { if (state.me.role === 'demo') exitDemo(); else if (state.me.role) openAccount(); else openLogin(); });
     add(left, p); if (state.data) add(right, w, s); add(b, left, right);
   }
   function setLang(c) {
@@ -375,14 +375,17 @@
     els.forEach(function (e) { io.observe(e); });
   }
 
+  function startDemo() { return send('POST', '/api/demo/start').then(load).catch(function () { /* stays on the sign-in page */ }); }
+  function exitDemo() { return send('POST', '/api/logout').then(load); }
   // not signed in: nothing from the server is shown, only the way in
   function renderGate() {
     state.gate = true; bar(); root.textContent = '';
     var g = el('section', 'gate'), dots = el('div', 'dots');
     ['#0a84ff', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158'].forEach(function (c) { var i = el('i'); i.style.setProperty('--c', c); add(dots, i); });
-    var acts = el('div', 'acts'), a = el('button', 'gbtn', t('signIn')), b = el('button', 'gbtn ghost', t('requestAccount')), c = el('a', 'gbtn ghost', t('roleAdmin'));
+    var acts = el('div', 'acts'), a = el('button', 'gbtn', t('signIn')), b = el('button', 'gbtn ghost', t('requestAccount')), c = el('a', 'gbtn ghost', t('roleAdmin')), d = el('button', 'gbtn ghost', t('testBtn'));
+    d.type = 'button'; d.addEventListener('click', startDemo);
     a.type = b.type = 'button'; a.addEventListener('click', function () { openLogin(); }); b.addEventListener('click', function () { openLogin('request'); }); c.href = '/admin';
-    add(acts, a, b, c); add(g, dots, el('h1', null, t('gateTitle')), el('p', null, t('gateText')), acts);
+    add(acts, a, b, c, d); add(g, dots, el('h1', null, t('gateTitle')), el('p', null, t('gateText')), acts);
     add(root, g, dlg);
   }
   function render() {
@@ -399,7 +402,7 @@
       return Promise.all([get('/api/week?date=' + d.now.date).catch(function () { return null; }), get('/api/me').catch(function () { return { role: null }; })]);
     }).then(function (r) { state.gate = false; state.week = r[0]; state.me = r[1] || { role: null }; state.done = state.me.done || []; if (!dlg.open) render(); })
       .catch(function (e) {
-        if (e && e.status === 401) { state.data = null; state.week = null; state.me = { role: null }; state.done = []; state.gate = true; if (!dlg.open) renderGate(); return; }
+        if (e && e.status === 401) { state.data = null; state.week = null; state.me = { role: null }; state.done = []; state.gate = true; if (location.pathname === '/test' && !state.triedDemo) { state.triedDemo = true; return startDemo(); } if (!dlg.open) renderGate(); return; }
         if (state.data) return;
         root.textContent = ''; var b = el('button', 'btn', t('retry')); b.type = 'button'; b.addEventListener('click', load);
         add(root, add(el('div', 'errbox'), el('p', 'empty', t('loadError')), b));
