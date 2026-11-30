@@ -18,3 +18,13 @@ jobs:
         run: node scripts/scan-secrets.js
       - name: Dependency audit
         run: npm audit --audit-level=high
+  # After the tests pass on main, move the "release" branch to this commit. The server deploys that branch.
+  release:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: git push origin HEAD:refs/heads/release --force
