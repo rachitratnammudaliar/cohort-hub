@@ -28,7 +28,20 @@ function ask(prompt) {
   });
 }
 
+// --generate: no typing at all. A random password is shown once on your screen; the hash goes to the output.
+function generated() {
+  const letters = 'abcdefghjkmnpqrstuvwxyz23456789'; // no look-alike characters (0/o, 1/l/i)
+  const bytes = require('node:crypto').randomBytes(10);
+  return [...bytes].map((b) => letters[b % letters.length]).join('');
+}
+
 (async () => {
+  if (process.argv.includes('--generate')) {
+    const pw = generated();
+    process.stdout.write(`ADMIN_PASSWORD_HASH=${await hashPassword(pw)}\n`);
+    console.error(`\nYour admin password is:  ${pw}\nWrite it down now. It is not saved anywhere and will not be shown again.`);
+    return;
+  }
   const a = await ask('Choose the admin password (6 or more characters, anything you like): ');
   const errors = checkPasswordPolicy(a);
   if (errors.length) { console.error('Not accepted: ' + errors.join('. ') + '.'); process.exit(1); }
