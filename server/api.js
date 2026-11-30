@@ -8,7 +8,6 @@ const { validate } = require('./security/validate');
 const { readJson } = require('./security/body');
 const { checkCsrf } = require('./security/csrf');
 const { verifyPassword, hashPassword, checkPasswordPolicy } = require('./security/passwords');
-const { buildDemo } = require('./demo');
 const { parseCookies, sessionCookie, clearCookie, COOKIE } = require('./security/sessions');
 
 const TZ = 'Europe/Vilnius';
@@ -71,12 +70,11 @@ function createApi({ store, template, adminHash, sessions, audit, loginLimiter, 
     const m = req.method;
     const ctx = { actor: 'admin', ip };
 
-    // ---------- reads: any signed-in, approved account (test mode gets made-up sample data) ----------
+    // ---------- reads: any signed-in, approved account, or a 30-minute test-mode session (read-only) ----------
     if (m === 'GET' && (p === '/api/overview' || p === '/api/day' || p === '/api/week' || p === '/api/lessons')) {
       const w = whoIs(req);
       if (!w) throw new HttpError(401, 'Sign in required');
-      const demo = w.role === 'demo' ? buildDemo(template, nowParts().date, tt) : null;
-      const d = demo ? demo.data : data();
+      const d = data();
       if (p === '/api/overview') {
         const { date, time } = nowParts();
         const items = tt.resolveDay(d, date);
@@ -86,17 +84,17 @@ function createApi({ store, template, adminHash, sessions, audit, loginLimiter, 
           now: { date, time, ms: clock(), tz: TZ },
           today: items,
           focus,
-          assignments: (demo ? demo.assignments : store.listAssignments()).filter((a) => a.due >= date).slice(0, 30),
-          announcements: demo ? demo.announcements : store.listAnnouncements(5),
-          updated: demo ? demo.updated : store.updatedAt(),
+          assignments: store.listAssignments().filter((a) => a.due >= date).slice(0, 30),
+          announcements: store.listAnnouncements(5),
+          updated: store.updatedAt(),
         }, { cache: true });
       }
       if (p === '/api/day') return ok({ date: dateParam(url), items: tt.resolveDay(d, dateParam(url)) }, { cache: true });
       if (p === '/api/week') return ok(tt.resolveWeek(d, dateParam(url)), { cache: true });
-      return ok(demo ? { lessons: demo.lessons, courses: demo.courses } : { lessons, courses: courseNames }, { cache: true });
+      return ok({ lessons, courses: courseNames }, { cache: true });
     }
 
-    // ---------- test mode: 30 minutes of sample data, no sign-in, nothing real ----------
+    // ---------- test mode: 30 minutes of read-only access without signing in ----------
     if (p === '/api/demo/start' && m === 'POST') {
       csrf(req);
       const rl = loginLimiter.check(ip);
