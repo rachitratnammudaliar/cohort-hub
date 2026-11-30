@@ -109,6 +109,7 @@ function createServer(opts = {}) {
       }
       if (url.pathname === '/admin') url.pathname = '/admin.html';
       if (url.pathname === '/privacy') url.pathname = '/privacy.html';
+      if (url.pathname === '/test') url.pathname = '/data.html';
 
       let rel;
       try { rel = decodeURIComponent(url.pathname); } catch { return send(400, {}, 'Bad request'); }
