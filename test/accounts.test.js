@@ -173,3 +173,11 @@ test('accounts: an older database gets the new columns without losing data', asy
   s.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('privacy notice is public and has both languages', async (t) => {
+  const { server, base } = await boot(); t.after(() => server.close());
+  const res = await fetch(base + '/privacy');
+  const html = await res.text();
+  assert.equal(res.status, 200);
+  assert.ok(html.includes('<h1>Privacy</h1>') && html.includes('Privatumas'));
+});

@@ -123,7 +123,8 @@
 
     var foot = el('footer', 'credits');
     var by = el('a', null, t('studentLine')); by.href = 'https://rachitratnammudaliar.github.io'; by.target = '_blank'; by.rel = 'noopener noreferrer';
-    add(foot, el('p', 'credits-name', t('projectName')), el('p', null, t('projectLine')), el('p', null, t('lecturerLine') + ' · ' + t('schoolLine')), by);
+    var pv = el('a', null, t('privacy')); pv.href = '/privacy';
+    add(foot, el('p', 'credits-name', t('projectName')), el('p', null, t('projectLine')), el('p', null, t('lecturerLine') + ' · ' + t('schoolLine')), by, pv);
     return [s1, s2, s3, foot];
   }
   function dueLabel(a, today) { var n = dayNo(a.due) - dayNo(today); return n === 0 ? t('dueToday') : n === 1 ? t('dueTomorrow') : t('dueIn', { n: n }); }
@@ -233,7 +234,8 @@
         add(role, add(el('label'), rs, el('span', null, t('roleStudent'))), add(el('label'), rl, el('span', null, t('roleLecturer'))));
       }
       var btn = el('button', 'btn', req ? t('sendRequest') : t('signIn')); btn.type = 'submit';
-      add(form, name ? field(t('fullName'), name) : null, role, field(t('email'), email), field(t('password'), pw), btn, msg);
+      var note = null; if (req) { note = el('p', 'sub'); var pl = el('a', 'link', t('privacy')); pl.href = '/privacy'; pl.target = '_blank'; pl.rel = 'noopener'; add(note, el('span', null, t('privacyNote') + ' '), pl); }
+      add(form, name ? field(t('fullName'), name) : null, role, field(t('email'), email), field(t('password'), pw), note, btn, msg);
       form.addEventListener('submit', function (ev) {
         ev.preventDefault(); btn.disabled = true; say(msg, t('checking'), true);
         var p = req ? send('POST', '/api/account/request', { name: name.value, email: email.value, password: pw.value, role: rl.checked ? 'lecturer' : 'student' })

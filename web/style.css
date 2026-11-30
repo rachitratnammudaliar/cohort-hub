@@ -203,3 +203,7 @@ dialog::backdrop{background:rgba(0,0,0,.45);backdrop-filter:blur(6px)}
 .rowline p{overflow-wrap:anywhere}.sub{color:var(--mute);font-size:.9rem}
 .rowline.acc{align-items:flex-start;flex-wrap:wrap}.acts{display:flex;gap:8px;flex-wrap:wrap}.admin .choice{margin-top:8px}
 .admin .back{display:inline-block;margin-top:10px}
+
+/* privacy page */
+.prose{max-width:44rem}.prose h1{font-size:30px;margin:18px 0 8px;letter-spacing:-.03em}.prose h2{font-size:19px;margin:22px 0 6px}.prose p,.prose li{line-height:1.55}.prose ul{list-style:disc;padding-left:1.2rem;display:grid;gap:8px;margin-top:6px}.prose hr{border:0;border-top:1px solid var(--line);margin:34px 0 10px}
+.credits a+a{margin-top:2px}

@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 30 Nov 2026_
+_Last updated: 30 Nov 2026 (evening)_
 
 ## Phases
 
@@ -30,8 +30,21 @@ _Last updated: 30 Nov 2026_
 - [x] Admin page `/admin` for the class rep: room change or cancellation (FR2.3), deadline (FR3.1), announcement (FR4.1), remove entries, recent activity
 - [x] API: public reads (`/api/overview`, `/day`, `/week`, `/lessons`); admin sign-in with lockout, CSRF checks, strict validation, audit log
 - [x] SQLite database in the service's private folder (no packages); tables: exceptions, assignments, announcements
-- [ ] Set the admin password on the server (`scripts/make-admin-hash.js`), then restart the service
-- [ ] Student accounts (needs the student e-mail domain), Moodle and calendar import, PostgreSQL if more than one editor is ever needed
+- [x] Admin password set on the server (`scripts/make-admin-hash.js --generate`)
+- [x] Front page redesigned: tiles with nothing to show are hidden, tiles open the week, today and tomorrow, deadlines and announcements; showcase section; sizes scale with the screen
+- [ ] Moodle and calendar import, PostgreSQL if more than one editor is ever needed
+
+## Version 1.1 (30 Nov): accounts, roles, auto-deploy
+
+- [x] Account request with admin approval (FR1.1, FR1.2); no e-mail domain check, the class rep approves each person
+- [x] Sign-in for students and lecturers with lockout, same message for unknown and known e-mails, audit log (FR1.4, FR1.5)
+- [x] Lecturer panel limited to the lecturer's own courses: deadlines and announcements (FR3.1, FR4.1); other courses are refused and logged
+- [x] Student "mark as done" for deadlines (FR3.4); done items leave the student's tiles
+- [x] Account list in `/admin`: approve (with courses for lecturers), reject, disable, delete; disabling ends the session at once
+- [x] Auto-deploy: the server checks GitHub every minute, deploys a `main` commit only when the tests passed, and goes back if the site does not start (`deploy/`)
+- [x] Privacy notice page `/privacy` in English and Lithuanian
+- [ ] Password reset (for now the class rep deletes and re-approves the account)
+- [ ] Database and audit-log backups
 
 ## Phase 1 scope (the demo)
 
@@ -55,7 +68,9 @@ Not in the demo: e-mail parsing, timetable scraping, PWA install, real-time noti
 | 11 Nov | Host: Azure Container Apps (Express in a container), Germany West Central, not Static Web Apps | Static Web Apps regions are blocked by the student policy; AS1 specifies Express. See hosting.md |
 | 30 Nov | Version 1 stores data in SQLite (built into Node), not PostgreSQL; one editor (the class rep) and about 25 readers | No packages to install or patch, nothing to attack over the network, one file to back up. PostgreSQL stays available for later |
 | 30 Nov | Front-end design chosen: bento tiles (template shared by the owner), live class data, English and Lithuanian, light and dark | Final front-end template; other templates not needed |
-| 30 Nov | Students read without an account; only the admin signs in | Timetable and deadlines are class information, not personal data; no passwords to leak |
+| 30 Nov | Students read without an account; accounts are optional and only add "mark as done" and, for lecturers, editing their own courses | Timetable and deadlines are class information, not personal data |
+| 30 Nov | Accounts are approved by the class rep, not checked against an e-mail domain; the `go.kauko.lt` domain is not used | Simple, no dependency on the school's mail system |
+| 30 Nov | Auto-deploy works by the server asking GitHub, not by GitHub logging in to the server | No key or secret to leak; only tested commits are deployed |
 | 8 Nov | Address `hub.rachitmudaliar.dev` | Short for classmates to type, product name stays Cohort Hub |
 | 25 Nov | Host: Oracle Cloud Always Free VM, Caddy, PostgreSQL on the same server; address `cohorthub.rachitmudaliar.dev` | Azure custom domain failed and the credit expires; the Oracle server is free for good. See hosting.md |
 | 8 Nov | Group is about 25 students, all students, plus the rep | Sizing and roles |
@@ -65,8 +80,8 @@ Not in the demo: e-mail parsing, timetable scraping, PWA install, real-time noti
 1. Rep tests the Moodle calendar export (Calendar, Import or export calendars, Export) and reports yes or no. Do not share the link.
 2. Set up database backups on the server.
 3. The timetable and exceptions API on top of `src/core`, tests and CI.
-4. Sign in with Google (domain restricted), roles: rep and student.
-5. Deadlines, dashboard, audit log; then the demo.
+4. Add the real deadlines in `/admin`, invite the group, approve accounts.
+5. Backups, password reset, Moodle calendar import.
 
 ## Security (29 Nov 2026)
 
