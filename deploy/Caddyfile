@@ -16,12 +16,17 @@ cohorthub.rachitmudaliar.dev {
 		max_size 1MB
 	}
 
+	# The Data Management Technology project (PHP and MySQL) lives under /dmt/; its settings are written by deploy/dmt-setup.sh.
+	import /etc/caddy/dmt/*.caddy
+
 	# Caddy overwrites X-Forwarded-For with the real client address, so a visitor cannot fake it.
-	reverse_proxy 127.0.0.1:3000 {
-		header_up X-Forwarded-For {remote_host}
-		transport http {
-			response_header_timeout 15s
-			dial_timeout 3s
+	handle {
+		reverse_proxy 127.0.0.1:3000 {
+			header_up X-Forwarded-For {remote_host}
+			transport http {
+				response_header_timeout 15s
+				dial_timeout 3s
+			}
 		}
 	}
 }
