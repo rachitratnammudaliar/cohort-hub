@@ -154,7 +154,7 @@
     var foot = el('footer', 'credits');
     var by = el('a', null, t('studentLine')); by.href = 'https://rachitratnammudaliar.github.io'; by.target = '_blank'; by.rel = 'noopener noreferrer';
     var pv = el('a', null, t('privacy')); pv.href = '/privacy';
-    var dl = el('a', null, lang === 'lt' ? 'Programa kompiuteriui (Mac, Windows)' : 'Desktop app for Mac and Windows'); dl.href = '/download';
+    var dl = el('a', null, lang === 'lt' ? 'Programėlė (Mac, Windows, Android)' : 'App for Mac, Windows and Android'); dl.href = '/download';
     add(foot, el('p', 'credits-name', t('projectName')), el('p', null, t('projectLine')), el('p', null, t('lecturerLine') + ' · ' + t('schoolLine')), by, dl, pv);
     return [s1, foot];
   }

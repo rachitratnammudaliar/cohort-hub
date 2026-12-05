@@ -21,7 +21,7 @@ test('server: health, home page, API 404, path traversal blocked', async (t) => 
   const download = await fetch(`${base}/download`);
   assert.strictEqual(download.status, 200);
   assert.match(await download.text(), /Download for Mac/);
-  assert.match(await (await fetch(`${base}/download/`)).text(), /Download for Windows/);
+  assert.match(await (await fetch(`${base}/download/`)).text(), /Download for Windows[\s\S]*Download for Android/);
 
   assert.strictEqual((await fetch(`${base}/api/nothing`)).status, 404);
   assert.notStrictEqual((await fetch(`${base}/..%2f..%2fetc%2fpasswd`)).status, 200);
