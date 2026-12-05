@@ -1,5 +1,5 @@
 body { font-family: Verdana, sans-serif; font-size: 14px; margin: 0; background: #ffffff; color: #1d2b2a; }
-.header { background: #0f6e64; color: #ffffff; padding: 16px 28px; }
+.header { background: #0f6e64; color: #ffffff; padding: 16px 28px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
 .header h1 { margin: 0 0 4px 0; font-size: 22px; }
 .connected { margin: 0 0 10px 0; color: #c9f1e9; }
 .menu a { display: inline-block; margin-right: 8px; padding: 7px 14px; background: #ffffff; color: #0f6e64;
@@ -16,3 +16,8 @@ th { background: #0f6e64; color: #ffffff; }
 tr:nth-child(odd) td { background: #f3faf8; }
 .success { color: #0a7a2f; font-weight: bold; }
 .error { color: #b00020; font-weight: bold; }
+
+.header-about { align-self: flex-start; text-align: right; background: rgba(255,255,255,0.12); border-radius: 6px; padding: 10px 16px; }
+.header-about p { margin: 2px 0; color: #ffffff; }
+.header-about .about-title { font-weight: bold; font-size: 15px; margin-bottom: 6px; color: #c9f1e9; }
+@media (max-width: 760px) { .header-about { text-align: left; } }
