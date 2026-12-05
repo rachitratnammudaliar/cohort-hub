@@ -110,6 +110,7 @@ function createServer(opts = {}) {
       if (url.pathname === '/admin') url.pathname = '/admin.html';
       if (url.pathname === '/privacy') url.pathname = '/privacy.html';
       if (url.pathname === '/data') url.pathname = '/data.html';   // admin data view; /test is the sample (test mode) page, served by the single-page fallback
+      if (url.pathname === '/download' || url.pathname === '/download/') url.pathname = '/download.html';   // desktop app download page
 
       let rel;
       try { rel = decodeURIComponent(url.pathname); } catch { return send(400, {}, 'Bad request'); }

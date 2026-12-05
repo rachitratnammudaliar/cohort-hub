@@ -1,0 +1,71 @@
+/* Download page for the Cohort Hub desktop app. Separate file because the site allows no inline styles. */
+:root {
+  --bg: #0b1020; --panel: #121933; --panel-2: #182143; --line: rgba(255, 255, 255, .08);
+  --text: #f4f6fb; --muted: #9aa3bd; --accent: #6d63ff; --accent-2: #8b5cf6;
+}
+* { box-sizing: border-box; margin: 0; }
+body.dl {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  background: radial-gradient(1200px 600px at 50% -10%, #2a2470 0%, transparent 60%), var(--bg);
+  color: var(--text); min-height: 100vh; line-height: 1.5; -webkit-font-smoothing: antialiased;
+}
+.dl a { color: inherit; }
+.dl-wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+.dl-nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+.dl-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 650; }
+.dl-brand img { width: 32px; height: 32px; }
+.dl-back { color: var(--muted); text-decoration: none; font-size: 15px; }
+.dl-back:hover { color: var(--text); }
+
+.dl-hero { text-align: center; padding: 48px 0 40px; }
+.dl-icon { width: 96px; height: 96px; border-radius: 30px; box-shadow: 0 18px 50px rgba(109, 99, 255, .45); }
+.dl-tag { display: table; margin: 26px auto 0; padding: 5px 12px; border-radius: 99px; font-size: 13px;
+  background: rgba(109, 99, 255, .16); color: #c4c0ff; border: 1px solid rgba(109, 99, 255, .35); }
+.dl h1 { font-size: clamp(34px, 5.4vw, 56px); line-height: 1.08; letter-spacing: -.02em; margin-top: 18px; }
+.dl h1 span { background: linear-gradient(90deg, #a5a0ff, #c084fc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.dl-lead { color: var(--muted); font-size: 18px; max-width: 620px; margin: 16px auto 0; }
+
+.dl-platforms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 760px; margin: 44px auto 0; }
+.dl-card { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line);
+  border-radius: 24px; padding: 30px 26px 26px; text-align: center; position: relative; transition: transform .2s ease, border-color .2s ease; }
+.dl-card:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, .16); }
+.dl-card.is-yours { border-color: rgba(109, 99, 255, .7); box-shadow: 0 0 0 1px rgba(109, 99, 255, .35), 0 20px 60px rgba(109, 99, 255, .18); }
+.dl-badge { position: absolute; top: 14px; right: 14px; font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--accent); color: #fff; display: none; }
+.dl-card.is-yours .dl-badge { display: inline-block; }
+.dl-os { width: 64px; height: 64px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 18px; background: rgba(255, 255, 255, .06); color: #fff; }
+.dl-os svg { width: 34px; height: 34px; }
+.dl-card h2 { font-size: 22px; }
+.dl-req { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.dl-btn { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 22px; padding: 14px 18px; border-radius: 14px;
+  font-weight: 600; font-size: 16px; text-decoration: none; background: rgba(255, 255, 255, .08); border: 1px solid var(--line); transition: filter .15s, background .15s; }
+.dl-btn:hover { background: rgba(255, 255, 255, .13); }
+.dl-card.is-yours .dl-btn { background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-color: transparent; }
+.dl-card.is-yours .dl-btn:hover { filter: brightness(1.1); }
+.dl-btn svg { width: 18px; height: 18px; }
+.dl-fine { color: var(--muted); font-size: 13px; margin-top: 12px; }
+
+.dl-preview { margin: 64px auto 0; max-width: 980px; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 40px 120px rgba(0, 0, 0, .55); }
+.dl-preview img { display: block; width: 100%; height: auto; }
+
+.dl-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 56px; }
+.dl-features div { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+.dl-features b { display: block; margin-bottom: 4px; }
+.dl-features p { color: var(--muted); font-size: 14.5px; }
+
+.dl-help { margin-top: 56px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; }
+.dl-help h3 { font-size: 17px; margin-bottom: 8px; }
+.dl-help li { color: var(--muted); font-size: 14.5px; margin: 6px 0 0 18px; }
+.dl-help code { background: rgba(255, 255, 255, .07); padding: 1px 6px; border-radius: 6px; color: var(--text); }
+.dl-help a { color: #c4c0ff; }
+
+.dl-foot { color: var(--muted); font-size: 13.5px; text-align: center; padding: 48px 0 40px; }
+.dl-foot a { color: #c4c0ff; text-decoration: none; }
+
+@media (max-width: 760px) {
+  .dl-platforms, .dl-features { grid-template-columns: 1fr; }
+  .dl-hero { padding-top: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dl-card, .dl-btn { transition: none; }
+}

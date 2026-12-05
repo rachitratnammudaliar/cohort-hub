@@ -154,7 +154,8 @@
     var foot = el('footer', 'credits');
     var by = el('a', null, t('studentLine')); by.href = 'https://rachitratnammudaliar.github.io'; by.target = '_blank'; by.rel = 'noopener noreferrer';
     var pv = el('a', null, t('privacy')); pv.href = '/privacy';
-    add(foot, el('p', 'credits-name', t('projectName')), el('p', null, t('projectLine')), el('p', null, t('lecturerLine') + ' · ' + t('schoolLine')), by, pv);
+    var dl = el('a', null, lang === 'lt' ? 'Programa kompiuteriui (Mac, Windows)' : 'Desktop app for Mac and Windows'); dl.href = '/download';
+    add(foot, el('p', 'credits-name', t('projectName')), el('p', null, t('projectLine')), el('p', null, t('lecturerLine') + ' · ' + t('schoolLine')), by, dl, pv);
     return [s1, foot];
   }
   function dueLabel(a, today) { var n = dayNo(a.due) - dayNo(today); return n === 0 ? t('dueToday') : n === 1 ? t('dueTomorrow') : t('dueIn', { n: n }); }
@@ -337,7 +338,8 @@
     I.langs.forEach(function (c) { var k = el('button', c === lang ? 'is-on' : '', c.toUpperCase()); k.type = 'button'; k.lang = c; k.setAttribute('aria-pressed', c === lang ? 'true' : 'false'); k.addEventListener('click', function () { setLang(c); }); add(p, k); });
     var w = el('button', 'barbtn', t('weekShort')); w.type = 'button'; w.addEventListener('click', function () { openWeek(); });
     var me = state.me, s = el('button', 'barbtn main', me.role ? (me.name ? me.name.split(' ')[0] : t('account')) : t('signIn')); s.type = 'button'; s.addEventListener('click', function () { if (state.me.role) openAccount(); else openLogin(); });
-    add(left, p); if (state.data) add(right, w, s); add(b, left, right);
+    var app = el('a', 'barbtn', lang === 'lt' ? 'Programėlė' : 'Get the app'); app.href = '/download';
+    add(left, p); add(right, app); if (state.data) add(right, w, s); add(b, left, right);
   }
   function setLang(c) {
     lang = c; try { localStorage.setItem('lang', c); } catch (e) { /* ignore */ }

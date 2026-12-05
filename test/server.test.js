@@ -18,6 +18,11 @@ test('server: health, home page, API 404, path traversal blocked', async (t) => 
   assert.match(await home.text(), /Cohort Hub/);
   assert.strictEqual(home.headers.get('x-frame-options'), 'DENY');
 
+  const download = await fetch(`${base}/download`);
+  assert.strictEqual(download.status, 200);
+  assert.match(await download.text(), /Download for Mac/);
+  assert.match(await (await fetch(`${base}/download/`)).text(), /Download for Windows/);
+
   assert.strictEqual((await fetch(`${base}/api/nothing`)).status, 404);
   assert.notStrictEqual((await fetch(`${base}/..%2f..%2fetc%2fpasswd`)).status, 200);
   assert.strictEqual((await fetch(`${base}/api/health`, { method: 'POST' })).status, 405);
