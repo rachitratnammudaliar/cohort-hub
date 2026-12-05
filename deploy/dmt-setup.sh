@@ -69,7 +69,7 @@ cat > /etc/caddy/dmt/dmt.caddy <<EOC
 handle /dmt/* {
 	root * $WEB
 	@writes path /dmt/insert.php /dmt/create_table.php
-	basic_auth @writes {
+	basicauth @writes {
 		rachit $HASH
 	}
 	header {
@@ -84,7 +84,7 @@ EOC
 cat > /etc/caddy/dmt/admin.caddy.template <<EOC
 handle /dmt-admin/* {
 	root * $WEB
-	basic_auth {
+	basicauth {
 		rachit $HASH
 	}
 	header {
@@ -113,8 +113,8 @@ if ! grep -q 'import /etc/caddy/dmt' /etc/caddy/Caddyfile; then
   cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.before-dmt
   cp "$HERE/deploy/Caddyfile" /etc/caddy/Caddyfile
 fi
-if caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then systemctl reload caddy
-else echo "Caddy check failed, restoring the old file"; [ -f /etc/caddy/Caddyfile.before-dmt ] && cp /etc/caddy/Caddyfile.before-dmt /etc/caddy/Caddyfile; rm -f /etc/caddy/dmt/*.caddy; systemctl reload caddy; exit 1; fi
+if caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile 2>/tmp/dmt-caddy-check.log; then systemctl reload caddy
+else echo "Caddy check failed:"; tail -5 /tmp/dmt-caddy-check.log; echo "restoring the old file"; [ -f /etc/caddy/Caddyfile.before-dmt ] && cp /etc/caddy/Caddyfile.before-dmt /etc/caddy/Caddyfile; rm -f /etc/caddy/dmt/*.caddy; systemctl reload caddy; exit 1; fi
 
 echo
 echo "Done (PHP $PHPV). Open https://cohorthub.rachitmudaliar.dev/dmt/"
