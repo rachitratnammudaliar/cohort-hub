@@ -26,20 +26,20 @@ test('dates: weekday, week start, bad input', () => {
   assert.throws(() => tt.isoWeekday('9 Nov'), RangeError);
 });
 
-test('week 9-15 Nov matches the screenshot', () => {
-  const w = tt.resolveWeek(seed(), '2026-11-11');
-  assert.equal(w.monday, '2026-11-09');
+test('week 7-13 Dec matches the screenshot', () => {
+  const w = tt.resolveWeek(seed(), '2026-12-09');
+  assert.equal(w.monday, '2026-12-07');
   const line = (d) => w.days[d].items.map((o) => `${o.start}-${o.end} ${o.course} ${o.room}`);
   assert.deepEqual(line(0), [
     '09:00-11:35 Professional English PR20 3-45',
     '12:40-15:15 Software Systems Engineering PR20 3-2',
   ]);
-  assert.deepEqual(line(1), ['09:00-11:35 Algorithms and Data Structures PR20 2-18']);
+  assert.deepEqual(line(1), ['09:00-11:35 Algorithms and Data Structures PR20 3-1']);
   assert.deepEqual(line(2), [
-    '14:30-17:00 Mathematics PR20 3-53',
+    '12:40-15:15 Data Management Technology PR20 3-2',
     '17:05-19:30 Programming Java PR22A 4-408',
   ]);
-  assert.deepEqual(line(3), ['11:45-14:20 Data Management Technology PR20 3-2']);
+  assert.deepEqual(line(3), ['12:40-15:15 Mathematics PR20 3-53']);
   assert.deepEqual(line(4), []);
   assert.deepEqual(line(5), []);
 });
@@ -112,7 +112,7 @@ test('invites: online session on a day the course does not normally meet is an e
   const d = seed();
   d.extras.push(...r.extras);
   const thu = tt.resolveDay(d, '2026-11-05').map((o) => o.course);
-  assert.deepEqual(thu, ['Data Management Technology', 'Programming Java']);
+  assert.deepEqual(thu, ['Mathematics', 'Programming Java']);
 });
 
 test('invites: an invite overlapping the regular lesson changes it; a cancel cancels it', () => {
