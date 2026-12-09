@@ -63,7 +63,7 @@ const cases = [
     check() {
       const [o] = tt.resolveDay(seed(), '2026-11-10');
       assert.deepEqual([o.date, o.start, o.end, o.course, o.room, o.status],
-        ['2026-11-10', '09:00', '11:35', 'Algorithms and Data Structures', 'PR20 2-18', 'normal']);
+        ['2026-11-10', '09:00', '11:35', 'Algorithms and Data Structures', 'PR20 3-1', 'normal']);
     } },
   { fr: 'FR2.6', id: 'S3.2', desc: 'Each entry shows its last-update time.',
     input: 'Date 2026-11-10; timetable updated 2026-11-09 08:00 UTC',
