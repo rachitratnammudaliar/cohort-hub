@@ -1,0 +1,79 @@
+@font-face { font-family: "Inter Display"; src: url("../fonts/inter-display-500.woff") format("woff"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Inter Display"; src: url("../fonts/inter-display-600.woff") format("woff"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Lora"; src: url("../fonts/lora-var.woff") format("woff"); font-weight: 400 700; font-display: swap; }
+
+:root {
+  --bg: #02070a;
+  --ink: #eef4f7;
+  --muted: #a3b3bc;
+  --rule: rgba(255,255,255,.12);
+  --ember: #ffb08f;
+  --ember-deep: #fc734d;
+  --sans: "Inter Display", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Lora", ui-serif, Georgia, serif;
+  --gutter: clamp(1.25rem, 6vw, 4rem);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); color-scheme: dark; }
+body { margin: 0; color: var(--ink); font: 500 1.0625rem/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; line-height: 1.1; }
+p { margin: 0 0 1em; }
+a { color: inherit; }
+
+.skip { position: absolute; left: -999px; top: 0; padding: .6rem 1rem; background: var(--ink); color: var(--bg); z-index: 10; }
+.skip:focus { left: 0; }
+
+/* Hero: a photo window that opens to full width as you scroll */
+.hero { --open: 0; padding: calc(1.25rem * (1 - var(--open))) calc(1.25rem * (1 - var(--open))) 0; }
+.window { position: relative; min-height: min(78vh, 46rem); display: flex; align-items: flex-end; overflow: hidden; border-radius: calc(26px * (1 - var(--open))); isolation: isolate; }
+.photo { position: absolute; inset: 0; z-index: -2; background: #0a1318 url("../img/campus-wide.jpg") 58% 50% / cover no-repeat; }
+.window::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(2,7,10,.86) 0%, rgba(2,7,10,.55) 38%, rgba(2,7,10,0) 70%), linear-gradient(0deg, rgba(2,7,10,.55), rgba(2,7,10,0) 40%); }
+.hero-copy { width: 100%; max-width: 44rem; padding: 0 var(--gutter) clamp(2rem, 7vh, 4rem); }
+.who { color: var(--muted); font-size: .9rem; margin-bottom: .7rem; }
+h1 { font-size: clamp(2.6rem, 5.5vw, 4rem); letter-spacing: -.02em; margin-bottom: .8rem; white-space: nowrap; }
+.lede { font-family: var(--serif); font-size: 1.15rem; line-height: 1.5; max-width: 28rem; color: var(--ink); margin-bottom: 1.4rem; }
+
+.btn { display: inline-block; padding: .8rem 1.5rem; border-radius: 999px; background: var(--ember); color: #1a0b05; font-weight: 600; text-decoration: none; transition: background .2s, transform .2s; }
+.btn:hover { background: #fff; }
+.btn:active { transform: translateY(1px); }
+:focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
+
+/* Story */
+main { padding: 0 var(--gutter); }
+main > section { max-width: 44rem; margin: 0; padding: clamp(3.5rem, 10vw, 6.5rem) 0; border-top: 1px solid var(--rule); }
+main > section:first-child { border-top: 0; }
+h2 { font-size: clamp(1.9rem, 4.5vw, 2.6rem); margin-bottom: 1.5rem; letter-spacing: -.01em; }
+.story p { font-family: var(--serif); font-weight: 400; font-size: 1.2rem; line-height: 1.75; }
+
+.modules article { padding: 2rem 0; border-top: 1px solid var(--rule); }
+.modules article:first-of-type { border-top: 0; padding-top: .5rem; }
+h3 { font-size: 1.6rem; margin-bottom: .35rem; }
+.teacher { color: var(--ember); margin-bottom: 1.2rem; }
+dl { margin: 0; }
+dl > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: .25rem 1.5rem; padding: .55rem 0; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+
+.tech dl > div { border-top: 1px solid var(--rule); padding: .9rem 0; }
+.tech dl > div:last-child { border-bottom: 1px solid var(--rule); }
+
+.end { text-align: left; }
+.photo-band { position: relative; max-width: none !important; margin: 0 calc(var(--gutter) * -1) !important; padding: clamp(5rem, 14vw, 9rem) var(--gutter) !important; isolation: isolate; border-top: 0 !important;
+  background: linear-gradient(90deg, rgba(2,7,10,.9), rgba(2,7,10,.55)), url("../img/campus-corner.jpg") 50% 40% / cover no-repeat; }
+.photo-band > * { max-width: 44rem; }
+.end p { color: var(--muted); margin-bottom: 1.6rem; }
+
+footer { padding: 2.5rem var(--gutter) 3rem; color: var(--muted); font-size: .9rem; text-align: center; border-top: 1px solid var(--rule); }
+footer p { margin: 0; }
+
+@media (max-width: 767px) {
+  .photo { background-position: 70% 50%; }
+  .window::after { background: linear-gradient(0deg, rgba(2,7,10,.92) 0%, rgba(2,7,10,.5) 55%, rgba(2,7,10,.1) 100%); }
+  .hero { min-height: 82svh; align-items: flex-end; }
+  h1 { white-space: normal; }
+  .hero { align-items: flex-end; }
+  dl > div { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
