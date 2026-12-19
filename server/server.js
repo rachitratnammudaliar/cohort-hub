@@ -16,7 +16,7 @@ const WEB_DIR = fs.realpathSync(path.join(__dirname, '..', 'web'));
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json', '.woff': 'font/woff', '.jpg': 'image/jpeg',
 };
 const DEFAULT_HOSTS = ['localhost', '127.0.0.1', 'cohorthub.rachitmudaliar.dev'];
