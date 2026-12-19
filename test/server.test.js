@@ -36,3 +36,19 @@ test('server: health, home page, API 404, path traversal blocked', async (t) => 
   assert.notStrictEqual((await fetch(`${base}/..%2f..%2fetc%2fpasswd`)).status, 200);
   assert.strictEqual((await fetch(`${base}/api/health`, { method: 'POST' })).status, 405);
 });
+
+test('robots.txt and sitemap.xml are served for search engines', async () => {
+  const server = createServer({ stateDir: null });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const r = await fetch(`${base}/robots.txt`);
+    assert.equal(r.status, 200);
+    assert.match(await r.text(), /Sitemap: https:\/\/cohorthub\.rachitmudaliar\.dev\/sitemap\.xml/);
+    const s = await fetch(`${base}/sitemap.xml`);
+    assert.equal(s.status, 200);
+    assert.match(s.headers.get('content-type'), /xml/);
+  } finally {
+    server.close();
+  }
+});

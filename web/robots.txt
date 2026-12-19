@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /$
+Allow: /download
+Disallow: /app
+Disallow: /admin
+Disallow: /data
+Disallow: /api/
+Disallow: /test
+
+Sitemap: https://cohorthub.rachitmudaliar.dev/sitemap.xml
