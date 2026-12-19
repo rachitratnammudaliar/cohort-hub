@@ -17,7 +17,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon',
-  '.webmanifest': 'application/manifest+json',
+  '.webmanifest': 'application/manifest+json', '.woff': 'font/woff', '.jpg': 'image/jpeg',
 };
 const DEFAULT_HOSTS = ['localhost', '127.0.0.1', 'cohorthub.rachitmudaliar.dev'];
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
@@ -107,6 +107,8 @@ function createServer(opts = {}) {
           throw e;
         }
       }
+      if (url.pathname === '/') url.pathname = '/home/index.html';   // front page: the project story; the app itself lives at /app
+      if (url.pathname === '/app') url.pathname = '/index.html';
       if (url.pathname === '/admin') url.pathname = '/admin.html';
       if (url.pathname === '/privacy') url.pathname = '/privacy.html';
       if (url.pathname === '/data') url.pathname = '/data.html';   // admin data view; /test is the sample (test mode) page, served by the single-page fallback

@@ -17,6 +17,15 @@ test('server: health, home page, API 404, path traversal blocked', async (t) => 
   assert.strictEqual(home.status, 200);
   assert.match(await home.text(), /Cohort Hub/);
   assert.strictEqual(home.headers.get('x-frame-options'), 'DENY');
+  assert.match(await (await fetch(`${base}/`)).text(), /View the project/);   // front page is the project story
+
+  const app = await fetch(`${base}/app`);   // the app itself
+  assert.strictEqual(app.status, 200);
+  assert.match(await app.text(), /\/app\.js/);
+  const photo = await fetch(`${base}/home/assets/img/campus-wide.jpg`);
+  assert.strictEqual(photo.status, 200);
+  assert.strictEqual(photo.headers.get('content-type'), 'image/jpeg');
+  assert.strictEqual((await fetch(`${base}/home/assets/fonts/lora-var.woff`)).status, 200);
 
   const download = await fetch(`${base}/download`);
   assert.strictEqual(download.status, 200);
